@@ -1,0 +1,136 @@
+---
+import {
+	DEMOQED_DOWNLOAD_DISPLAY_ORDER,
+	getDemoqedTalkDownloads,
+	getDemoqedTalkDownloadsForDev,
+} from "../../data/demoqed-2026-downloads";
+import type { DemoqedTalk } from "../../data/demoqed-2026-types";
+import { formatFileSize, formatTimestamp } from "../../lib/demoqed-2026";
+
+interface Props {
+	talk: DemoqedTalk;
+	vttFilename: string;
+}
+
+const { talk, vttFilename } = Astro.props;
+const downloads = import.meta.env.DEV
+	? getDemoqedTalkDownloadsForDev(talk.slug)
+	: getDemoqedTalkDownloads(talk.slug);
+
+if (downloads.length !== DEMOQED_DOWNLOAD_DISPLAY_ORDER.length) {
+	throw new Error(
+		`Expected ${DEMOQED_DOWNLOAD_DISPLAY_ORDER.length} download variants for "${talk.slug}", got ${downloads.length}.`,
+	);
+}
+
+const rows = downloads.map((item) => {
+	if (!Number.isFinite(item.durationSeconds) || item.durationSeconds <= 0) {
+		throw new Error(
+			`Missing or invalid duration for "${talk.slug}/${item.variant}": ${String(item.durationSeconds)}`,
+		);
+	}
+	const duration = formatTimestamp(item.durationSeconds);
+	if (item.sizeBytes === null) {
+		if (!import.meta.env.DEV) {
+			throw new Error(`Missing byte count for "${talk.slug}/${item.variant}".`);
+		}
+		return {
+			variant: item.variant,
+			label: item.label,
+			downloadHref: item.downloadHref,
+			sizeBytes: undefined,
+			detailId: `download-details-${item.variant}`,
+			details: `${item.detailPrefix} · ${duration} · size pending sync`,
+		};
+	}
+	if (!Number.isSafeInteger(item.sizeBytes) || item.sizeBytes <= 0) {
+		throw new Error(
+			`Invalid byte count for "${talk.slug}/${item.variant}": ${String(item.sizeBytes)}`,
+		);
+	}
+	const size = formatFileSize(item.sizeBytes);
+	return {
+		variant: item.variant,
+		label: item.label,
+		downloadHref: item.downloadHref,
+		sizeBytes: String(item.sizeBytes),
+		detailId: `download-details-${item.variant}`,
+		details: `${item.detailPrefix} · ${duration} · ${size}`,
+	};
+});
+---
+
+<section class="dq-section-block" aria-labelledby="talk-downloads">
+	<h2 id="talk-downloads" class="dq-section-heading">Downloads</h2>
+	<ul class="dq-downloads-list">
+		{
+			rows.map((row) => (
+				<li class="dq-download-row">
+					<a
+						class="dq-download-link"
+						href={row.downloadHref}
+						aria-describedby={row.detailId}
+						data-download-variant={row.variant}
+						data-download-bytes={row.sizeBytes}
+					>
+						{row.label}
+					</a>
+					<span id={row.detailId} class="dq-download-details">
+						{row.details}
+					</span>
+				</li>
+			))
+		}
+		{
+			talk.captionsUrl && (
+				<li class="dq-download-row">
+					<a
+						class="dq-download-link"
+						href={talk.captionsUrl}
+						download={vttFilename}
+						aria-describedby="download-details-vtt"
+						data-vtt-download
+						data-download-filename={vttFilename}
+					>
+						Download transcript (.vtt)
+					</a>
+					<span id="download-details-vtt" class="dq-download-details">
+						English captions · WebVTT
+					</span>
+				</li>
+			)
+		}
+	</ul>
+</section>
+
+<style>
+	.dq-downloads-list {
+		list-style: none;
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+	}
+
+	.dq-download-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4rem 0.9rem;
+		padding-bottom: 0.6rem;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.dq-download-row:last-child {
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+
+	.dq-download-details {
+		color: var(--paper-dim);
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		font-variant-numeric: tabular-nums;
+	}
+</style>

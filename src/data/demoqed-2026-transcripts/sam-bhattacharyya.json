@@ -1,0 +1,1241 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction: Why WebCodecs is hard to learn",
+      "summary": "Sam Bhattacharyya shows how LLMs and search results hallucinate WebCodecs APIs, motivating WebCodecs Fundamentals, MDN rewrites, and a real-world codec support dataset."
+    },
+    {
+      "startSeconds": 128.3,
+      "title": "What WebCodecs is and why it exists",
+      "summary": "Compression basics, VideoFrame and EncodedVideoChunk primitives, hardware-accelerated browser encoding versus FFmpeg, and why WebCodecs is not FFmpeg in the browser."
+    },
+    {
+      "startSeconds": 314.2,
+      "title": "Pairing WebCodecs with MoQ",
+      "summary": "Splitting content from transport, capturing via getUserMedia and MediaStreamTrackProcessor, framing Hang chunks, and publishing with a one-line Streams pipeline."
+    },
+    {
+      "startSeconds": 502.9,
+      "title": "WebCodecs ecosystem: Mediabunny and Carrot",
+      "summary": "Using Mediabunny for stream-to-VOD muxing without re-encoding on Node.js or TypeScript, and Carrot for FFmpeg-style browser filter graphs on WebGPU and WebCodecs."
+    },
+    {
+      "startSeconds": 611,
+      "title": "Browser codec support data in 2026",
+      "summary": "Findings from millions of user sessions: AV1 above 91%, AV1 plus HEVC reaching 99.60% coverage without H.264/VP9 fallback, and limited browser audio encoding."
+    },
+    {
+      "startSeconds": 676,
+      "title": "Practical advice and WebCodecs gotchas",
+      "summary": "Four field lessons: read markdown docs instead of trusting LLMs, watch GPU-to-CPU transfers, work around WebCodecs/Web Audio gaps, and use the Streams API."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 9.6,
+      "endSeconds": 13.12,
+      "text": "Hi, everyone. I'm here to talk to you about WebCodecs."
+    },
+    {
+      "startSeconds": 14.325,
+      "endSeconds": 15.685,
+      "text": "So last couple of years,"
+    },
+    {
+      "startSeconds": 15.685,
+      "endSeconds": 19.925,
+      "text": "we worked on a couple of different projects like video streaming platform,"
+    },
+    {
+      "startSeconds": 20.085,
+      "endSeconds": 23.525,
+      "text": "browser-based video editor. So I've been working with WebCodecs"
+    },
+    {
+      "startSeconds": 23.525,
+      "endSeconds": 25.365,
+      "text": "since it came out in, like, 2020."
+    },
+    {
+      "startSeconds": 26.62,
+      "endSeconds": 29.34,
+      "text": "And of all of the most frustrating"
+    },
+    {
+      "startSeconds": 29.34,
+      "endSeconds": 33.66,
+      "text": "things I've seen working with WebCodecs is that LLMs"
+    },
+    {
+      "startSeconds": 34.06,
+      "endSeconds": 37.02,
+      "text": "frequently hallucinate and don't really understand the API."
+    },
+    {
+      "startSeconds": 37.02,
+      "endSeconds": 39.34,
+      "text": "So for example, if you ask something very simple, like,"
+    },
+    {
+      "startSeconds": 40.005,
+      "endSeconds": 43.045,
+      "text": "what kind of audio codec can I use in WebCodecs,"
+    },
+    {
+      "startSeconds": 43.045,
+      "endSeconds": 45.445,
+      "text": "you'll frequently get answers like this"
+    },
+    {
+      "startSeconds": 45.605,
+      "endSeconds": 48.005,
+      "text": "from your favorite search engines."
+    },
+    {
+      "startSeconds": 48.405,
+      "endSeconds": 51.765,
+      "text": "Never mind that most of the answers are patently wrong."
+    },
+    {
+      "startSeconds": 53.14,
+      "endSeconds": 57.62,
+      "text": "And then it'll give you code snippets that definitely"
+    },
+    {
+      "startSeconds": 57.7,
+      "endSeconds": 58.82,
+      "text": "do not work."
+    },
+    {
+      "startSeconds": 59.38,
+      "endSeconds": 61.86,
+      "text": "And so, unfortunately, I had to learn the hard way through"
+    },
+    {
+      "startSeconds": 61.86,
+      "endSeconds": 64.98,
+      "text": "trial and error how to actually use the WebCodecs API."
+    },
+    {
+      "startSeconds": 65.885,
+      "endSeconds": 66.605,
+      "text": "So"
+    },
+    {
+      "startSeconds": 66.765,
+      "endSeconds": 70.685,
+      "text": "last year, got fed up with it and fed up with, like, telling Claude that,"
+    },
+    {
+      "startSeconds": 70.685,
+      "endSeconds": 71.645,
+      "text": "no, that doesn't work,"
+    },
+    {
+      "startSeconds": 71.645,
+      "endSeconds": 75.725,
+      "text": "that I built my own documentation website for my coding assistant."
+    },
+    {
+      "startSeconds": 75.725,
+      "endSeconds": 78.685,
+      "text": "Like, I wrote a whole tutorial website"
+    },
+    {
+      "startSeconds": 78.685,
+      "endSeconds": 81.93,
+      "text": "for for LLMs,"
+    },
+    {
+      "startSeconds": 82.09,
+      "endSeconds": 85.61,
+      "text": "but humans are welcome. And then somehow that led to me"
+    },
+    {
+      "startSeconds": 85.93,
+      "endSeconds": 90.89,
+      "text": "also, like, getting involved in rewriting the WebCodecs docs for MDN."
+    },
+    {
+      "startSeconds": 91.21,
+      "endSeconds": 94.33,
+      "text": "But that still didn't help with, like, what codecs could I use."
+    },
+    {
+      "startSeconds": 94.835,
+      "endSeconds": 97.315,
+      "text": "But, randomly, I fortunately have a random app"
+    },
+    {
+      "startSeconds": 97.315,
+      "endSeconds": 100.115,
+      "text": "that has millions of monthly active users."
+    },
+    {
+      "startSeconds": 100.115,
+      "endSeconds": 103.875,
+      "text": "And unlike Meta, I can go collect codec support data"
+    },
+    {
+      "startSeconds": 104.355,
+      "endSeconds": 106.115,
+      "text": "without really going through legal."
+    },
+    {
+      "startSeconds": 106.435,
+      "endSeconds": 110.14,
+      "text": "And so here, I released a dataset with millions of user"
+    },
+    {
+      "startSeconds": 110.14,
+      "endSeconds": 114.62,
+      "text": "sessions worth of anonymous codec support data on what codecs"
+    },
+    {
+      "startSeconds": 114.62,
+      "endSeconds": 118.54,
+      "text": "are supported where, what browsers, what devices, what operating systems."
+    },
+    {
+      "startSeconds": 119.18,
+      "endSeconds": 120.94,
+      "text": "And then I've released it on Hugging Face."
+    },
+    {
+      "startSeconds": 121.315,
+      "endSeconds": 124.435,
+      "text": "I found some interesting stuff about how WebCodecs is,"
+    },
+    {
+      "startSeconds": 124.435,
+      "endSeconds": 128.115,
+      "text": "what codecs are supported where in 2026, and so I'm going to talk to you about that."
+    },
+    {
+      "startSeconds": 128.275,
+      "endSeconds": 132.035,
+      "text": "But first, I'm conscious that this is mostly, like, a MoQ audience"
+    },
+    {
+      "startSeconds": 132.035,
+      "endSeconds": 136.53,
+      "text": "that may not be as familiar with, like, client-side stuff as I am."
+    },
+    {
+      "startSeconds": 136.69,
+      "endSeconds": 140.29,
+      "text": "So I'm going to start quickly. Like, no codec shaming here."
+    },
+    {
+      "startSeconds": 140.93,
+      "endSeconds": 144.37,
+      "text": "Let me do a quick overview of WebCodecs and why it exists."
+    },
+    {
+      "startSeconds": 144.77,
+      "endSeconds": 147.09,
+      "text": "Starting with, like, what codecs are, just quickly."
+    },
+    {
+      "startSeconds": 147.345,
+      "endSeconds": 149.425,
+      "text": "So raw video is big, right?"
+    },
+    {
+      "startSeconds": 149.425,
+      "endSeconds": 152.305,
+      "text": "You can't ship raw video around the internet. It's too big."
+    },
+    {
+      "startSeconds": 153.185,
+      "endSeconds": 155.105,
+      "text": "In the real world, we're shipping around video that's around"
+    },
+    {
+      "startSeconds": 155.265,
+      "endSeconds": 158.625,
+      "text": "100 to 200 times compressed compared to what the raw version is."
+    },
+    {
+      "startSeconds": 158.785,
+      "endSeconds": 160.945,
+      "text": "And the way that you get it that small is"
+    },
+    {
+      "startSeconds": 160.945,
+      "endSeconds": 164.21,
+      "text": "through stuff like spatial compression,"
+    },
+    {
+      "startSeconds": 164.61,
+      "endSeconds": 167.41,
+      "text": "temporal compression, like taking frame differences."
+    },
+    {
+      "startSeconds": 167.57,
+      "endSeconds": 171.33,
+      "text": "But the point is, like, you have raw videos, and you could ship those,"
+    },
+    {
+      "startSeconds": 171.33,
+      "endSeconds": 173.57,
+      "text": "or what you could do is use a compression algorithm"
+    },
+    {
+      "startSeconds": 173.65,
+      "endSeconds": 175.09,
+      "text": "where you encode"
+    },
+    {
+      "startSeconds": 175.525,
+      "endSeconds": 180.085,
+      "text": "big frames into little bitty chunks. You ship the chunks around, and then you decode"
+    },
+    {
+      "startSeconds": 180.085,
+      "endSeconds": 184.725,
+      "text": "those chunks when you wanna view them. So, like, that's the heart of a codec."
+    },
+    {
+      "startSeconds": 184.805,
+      "endSeconds": 187.125,
+      "text": "So then now we can properly see"
+    },
+    {
+      "startSeconds": 187.125,
+      "endSeconds": 191.365,
+      "text": "what WebCodecs is, which is"
+    },
+    {
+      "startSeconds": 191.365,
+      "endSeconds": 196.118,
+      "text": "First, WebCodecs, starts by, in the browser, defining two new primitives."
+    },
+    {
+      "startSeconds": 196.198,
+      "endSeconds": 198.278,
+      "text": "So you have a VideoFrame,"
+    },
+    {
+      "startSeconds": 198.278,
+      "endSeconds": 202.678,
+      "text": "which is a brand-new browser-native primitive for encoding or representing,"
+    },
+    {
+      "startSeconds": 202.678,
+      "endSeconds": 207.173,
+      "text": "like, raw video, and then you have a new primitive for representing"
+    },
+    {
+      "startSeconds": 207.173,
+      "endSeconds": 211.413,
+      "text": "encoded video. And you have audio equivalents as well. And WebCodecs,"
+    },
+    {
+      "startSeconds": 211.413,
+      "endSeconds": 212.453,
+      "text": "like, in short,"
+    },
+    {
+      "startSeconds": 212.933,
+      "endSeconds": 217.893,
+      "text": "in one diagram is literally just like you have a VideoDecoder that turns"
+    },
+    {
+      "startSeconds": 218.058,
+      "endSeconds": 222.138,
+      "text": "EncodedVideoChunks into raw VideoFrames and then a VideoEncoder"
+    },
+    {
+      "startSeconds": 222.138,
+      "endSeconds": 225.498,
+      "text": "which turns raw VideoFrames into EncodedVideoChunks."
+    },
+    {
+      "startSeconds": 225.658,
+      "endSeconds": 227.258,
+      "text": "It is really, like, that simple."
+    },
+    {
+      "startSeconds": 227.258,
+      "endSeconds": 229.658,
+      "text": "And, of course, you have, like, an audio equivalent of all these."
+    },
+    {
+      "startSeconds": 230.503,
+      "endSeconds": 234.903,
+      "text": "And then the API is surprisingly simple-looking, right?"
+    },
+    {
+      "startSeconds": 234.903,
+      "endSeconds": 237.063,
+      "text": "So you can define a new VideoEncoder,"
+    },
+    {
+      "startSeconds": 237.623,
+      "endSeconds": 242.183,
+      "text": "and then you can configure it. And then you can start sending frames for encoding."
+    },
+    {
+      "startSeconds": 242.183,
+      "endSeconds": 242.983,
+      "text": "Isn't that simple?"
+    },
+    {
+      "startSeconds": 243.398,
+      "endSeconds": 245.158,
+      "text": "If only it were that simple."
+    },
+    {
+      "startSeconds": 245.158,
+      "endSeconds": 248.438,
+      "text": "Unfortunately, it's a nightmare to actually use, and I'll get to that."
+    },
+    {
+      "startSeconds": 248.758,
+      "endSeconds": 251.798,
+      "text": "But, like, you know, why even use it?"
+    },
+    {
+      "startSeconds": 251.958,
+      "endSeconds": 254.038,
+      "text": "Like, don't we have FFmpeg?"
+    },
+    {
+      "startSeconds": 254.278,
+      "endSeconds": 258.678,
+      "text": "And, what I wanna get across is that, WebCodecs exists because"
+    },
+    {
+      "startSeconds": 260.593,
+      "endSeconds": 263.313,
+      "text": "it provides hardware-accelerated"
+    },
+    {
+      "startSeconds": 263.393,
+      "endSeconds": 267.073,
+      "text": "video encoding and decoding in the browser."
+    },
+    {
+      "startSeconds": 267.073,
+      "endSeconds": 270.273,
+      "text": "You could port FFmpeg"
+    },
+    {
+      "startSeconds": 270.593,
+      "endSeconds": 273.388,
+      "text": "to the browser. People have done that. But,"
+    },
+    {
+      "startSeconds": 273.708,
+      "endSeconds": 276.748,
+      "text": "software-based encoding and decoding can be done in the browser, but,"
+    },
+    {
+      "startSeconds": 276.748,
+      "endSeconds": 280.108,
+      "text": "like, WebCodecs exists for access to hardware"
+    },
+    {
+      "startSeconds": 280.108,
+      "endSeconds": 282.028,
+      "text": "that you couldn't get without that API."
+    },
+    {
+      "startSeconds": 282.028,
+      "endSeconds": 282.828,
+      "text": "So that's all it is."
+    },
+    {
+      "startSeconds": 282.828,
+      "endSeconds": 286.428,
+      "text": "That's all—the only reason that anyone uses WebCodecs is because of access"
+    },
+    {
+      "startSeconds": 286.428,
+      "endSeconds": 289.803,
+      "text": "to hardware-accelerated video encoding and decoding in the browser."
+    },
+    {
+      "startSeconds": 289.803,
+      "endSeconds": 290.683,
+      "text": "That's why it's there."
+    },
+    {
+      "startSeconds": 291.083,
+      "endSeconds": 294.283,
+      "text": "And then one key thing to keep in mind"
+    },
+    {
+      "startSeconds": 294.283,
+      "endSeconds": 296.603,
+      "text": "is that WebCodecs is not FFmpeg"
+    },
+    {
+      "startSeconds": 296.603,
+      "endSeconds": 297.403,
+      "text": "in the browser."
+    },
+    {
+      "startSeconds": 297.883,
+      "endSeconds": 300.123,
+      "text": "FFmpeg does basically everything for you."
+    },
+    {
+      "startSeconds": 300.368,
+      "endSeconds": 303.488,
+      "text": "WebCodecs is just your encoder, just your decoder."
+    },
+    {
+      "startSeconds": 303.488,
+      "endSeconds": 308.608,
+      "text": "Though there are libraries like Mediabunny that can help fill in the gaps to,"
+    },
+    {
+      "startSeconds": 308.608,
+      "endSeconds": 309.968,
+      "text": "for example, parse"
+    },
+    {
+      "startSeconds": 310.128,
+      "endSeconds": 313.408,
+      "text": "you know, data from a media file or mux video to a video file."
+    },
+    {
+      "startSeconds": 314.333,
+      "endSeconds": 316.253,
+      "text": "Okay. So WebCodecs"
+    },
+    {
+      "startSeconds": 316.253,
+      "endSeconds": 320.173,
+      "text": "is very patently, like, only on video encoding and decoding."
+    },
+    {
+      "startSeconds": 320.333,
+      "endSeconds": 322.413,
+      "text": "And Media over QUIC is..."
+    },
+    {
+      "startSeconds": 323.293,
+      "endSeconds": 326.573,
+      "text": "Like, WebCodecs, all it cares about is what content you have."
+    },
+    {
+      "startSeconds": 326.573,
+      "endSeconds": 330.468,
+      "text": "It doesn't care about where you got it, where it's going, whatever."
+    },
+    {
+      "startSeconds": 330.868,
+      "endSeconds": 333.348,
+      "text": "Media over QUIC is the opposite, where"
+    },
+    {
+      "startSeconds": 333.748,
+      "endSeconds": 336.228,
+      "text": "you don't care about what you're sending over the network,"
+    },
+    {
+      "startSeconds": 336.228,
+      "endSeconds": 338.388,
+      "text": "but you very much care about how it gets there."
+    },
+    {
+      "startSeconds": 338.548,
+      "endSeconds": 343.028,
+      "text": "And so it's actually a quite good match because they both complement each other."
+    },
+    {
+      "startSeconds": 343.028,
+      "endSeconds": 344.068,
+      "text": "So it's a natural fit."
+    },
+    {
+      "startSeconds": 344.773,
+      "endSeconds": 347.413,
+      "text": "And so let me quickly walk you through,"
+    },
+    {
+      "startSeconds": 347.413,
+      "endSeconds": 350.453,
+      "text": "like, how WebCodecs is used in MoQ."
+    },
+    {
+      "startSeconds": 350.453,
+      "endSeconds": 353.733,
+      "text": "Like, typically, you can just use the MoQ libraries as they exist."
+    },
+    {
+      "startSeconds": 354.293,
+      "endSeconds": 354.933,
+      "text": "But"
+    },
+    {
+      "startSeconds": 355.333,
+      "endSeconds": 357.093,
+      "text": "if you wanted to, you could, like,"
+    },
+    {
+      "startSeconds": 357.718,
+      "endSeconds": 361.718,
+      "text": "reimplement this on the WebCodecs encoding and decoding side."
+    },
+    {
+      "startSeconds": 361.718,
+      "endSeconds": 363.558,
+      "text": "Let me just quickly walk you through how that works."
+    },
+    {
+      "startSeconds": 363.878,
+      "endSeconds": 366.198,
+      "text": "So let's say you wanted to publish your own stream."
+    },
+    {
+      "startSeconds": 366.198,
+      "endSeconds": 368.118,
+      "text": "What you do is you start with getting"
+    },
+    {
+      "startSeconds": 368.278,
+      "endSeconds": 371.558,
+      "text": "your webcam feed with an API called getUserMedia"
+    },
+    {
+      "startSeconds": 371.558,
+      "endSeconds": 374.353,
+      "text": "that gives you what's called a MediaStreamTrack,"
+    },
+    {
+      "startSeconds": 374.513,
+      "endSeconds": 378.033,
+      "text": "which is like an object handle for your webcam feed."
+    },
+    {
+      "startSeconds": 378.033,
+      "endSeconds": 380.913,
+      "text": "And then you'd use what's called a MediaStreamTrackProcessor,"
+    },
+    {
+      "startSeconds": 381.073,
+      "endSeconds": 385.713,
+      "text": "which turns that into a stream of these VideoFrame objects that I talked about."
+    },
+    {
+      "startSeconds": 386.893,
+      "endSeconds": 390.573,
+      "text": "And then, like I mentioned, you don't want to ship raw video frames around."
+    },
+    {
+      "startSeconds": 390.573,
+      "endSeconds": 394.413,
+      "text": "You wanna encode them. Right? So what you do is you'd,"
+    },
+    {
+      "startSeconds": 394.653,
+      "endSeconds": 398.493,
+      "text": "take your VideoEncoder and then wrap that in something called the Streams API,"
+    },
+    {
+      "startSeconds": 398.738,
+      "endSeconds": 402.098,
+      "text": "which lets you turn VideoFrames into EncodedVideoChunks."
+    },
+    {
+      "startSeconds": 402.498,
+      "endSeconds": 406.498,
+      "text": "And then boom. You have one line of code that will"
+    },
+    {
+      "startSeconds": 407.538,
+      "endSeconds": 411.618,
+      "text": "give you, like, a stream of encoded video, which is what you're looking for."
+    },
+    {
+      "startSeconds": 412.653,
+      "endSeconds": 416.733,
+      "text": "But then, like, for MoQ, you can't just, like, ship video"
+    },
+    {
+      "startSeconds": 416.973,
+      "endSeconds": 419.213,
+      "text": "in quotation marks over"
+    },
+    {
+      "startSeconds": 419.453,
+      "endSeconds": 422.493,
+      "text": "a MoQ relay. You have to, like, know, like, what you're sending."
+    },
+    {
+      "startSeconds": 422.653,
+      "endSeconds": 426.253,
+      "text": "And so what MoQ actually uses, or at least, like, the standard implementation,"
+    },
+    {
+      "startSeconds": 426.253,
+      "endSeconds": 428.228,
+      "text": "is something called the Hang protocol for,"
+    },
+    {
+      "startSeconds": 428.228,
+      "endSeconds": 429.908,
+      "text": "like—this is the most basic implementation,"
+    },
+    {
+      "startSeconds": 430.308,
+      "endSeconds": 433.188,
+      "text": "where you have, like, a catalog of what tracks are available."
+    },
+    {
+      "startSeconds": 433.188,
+      "endSeconds": 436.388,
+      "text": "And then, like, a very, very, very simple API"
+    },
+    {
+      "startSeconds": 436.468,
+      "endSeconds": 438.628,
+      "text": "for, like, how you put,"
+    },
+    {
+      "startSeconds": 439.268,
+      "endSeconds": 442.228,
+      "text": "that media data into each packet that you're sending over the network."
+    },
+    {
+      "startSeconds": 442.228,
+      "endSeconds": 445.343,
+      "text": "So it's very simple. You can implement it yourself in TypeScript. It's very quick."
+    },
+    {
+      "startSeconds": 445.823,
+      "endSeconds": 449.183,
+      "text": "And then you can turn that into your own little utility."
+    },
+    {
+      "startSeconds": 449.503,
+      "endSeconds": 452.383,
+      "text": "And then all of a sudden, you have a"
+    },
+    {
+      "startSeconds": 452.863,
+      "endSeconds": 455.423,
+      "text": "little utility class that will take in EncodedVideoChunks"
+    },
+    {
+      "startSeconds": 455.423,
+      "endSeconds": 457.743,
+      "text": "and then turn that into something you can directly"
+    },
+    {
+      "startSeconds": 458.438,
+      "endSeconds": 462.758,
+      "text": "publish over the net and any, you know, any Hang"
+    },
+    {
+      "startSeconds": 463.798,
+      "endSeconds": 467.158,
+      "text": "client can go read that. And so there you have it."
+    },
+    {
+      "startSeconds": 467.638,
+      "endSeconds": 472.733,
+      "text": "The simplest version of using WebCodecs with MoQ is, like,"
+    },
+    {
+      "startSeconds": 473.213,
+      "endSeconds": 474.413,
+      "text": "one line of code,"
+    },
+    {
+      "startSeconds": 474.653,
+      "endSeconds": 477.613,
+      "text": "which I think is elegant. Is that not elegant? Like, one line of code."
+    },
+    {
+      "startSeconds": 477.613,
+      "endSeconds": 479.613,
+      "text": "You know? I don't know. Like, I hate AI slop."
+    },
+    {
+      "startSeconds": 479.613,
+      "endSeconds": 481.373,
+      "text": "So, you know, the fact that you can get all"
+    },
+    {
+      "startSeconds": 481.373,
+      "endSeconds": 484.173,
+      "text": "this done in one line of code to me is particularly"
+    },
+    {
+      "startSeconds": 484.973,
+      "endSeconds": 485.373,
+      "text": "beautiful."
+    },
+    {
+      "startSeconds": 486.188,
+      "endSeconds": 489.468,
+      "text": "But then—so, like, that's basically"
+    },
+    {
+      "startSeconds": 491.068,
+      "endSeconds": 493.068,
+      "text": "WebCodecs"
+    },
+    {
+      "startSeconds": 493.068,
+      "endSeconds": 496.268,
+      "text": "and MoQ in a nutshell. You also have the decoder side and audio."
+    },
+    {
+      "startSeconds": 496.268,
+      "endSeconds": 497.788,
+      "text": "I'm trying to keep it simple for now."
+    },
+    {
+      "startSeconds": 500.143,
+      "endSeconds": 502.863,
+      "text": "Okay. So that's WebCodecs and MoQ."
+    },
+    {
+      "startSeconds": 503.263,
+      "endSeconds": 507.263,
+      "text": "Now I wanna talk about some interesting projects that you may not be familiar with."
+    },
+    {
+      "startSeconds": 507.823,
+      "endSeconds": 510.063,
+      "text": "So, in 2026,"
+    },
+    {
+      "startSeconds": 510.223,
+      "endSeconds": 511.743,
+      "text": "there are a couple of new projects."
+    },
+    {
+      "startSeconds": 512.063,
+      "endSeconds": 515.788,
+      "text": "One of them that I think is particularly useful is called Mediabunny."
+    },
+    {
+      "startSeconds": 515.788,
+      "endSeconds": 519.468,
+      "text": "So like I mentioned, like, WebCodecs is not FFmpeg in the browser,"
+    },
+    {
+      "startSeconds": 519.708,
+      "endSeconds": 522.508,
+      "text": "but Mediabunny fills a lot of the gap by handling a lot"
+    },
+    {
+      "startSeconds": 522.508,
+      "endSeconds": 526.188,
+      "text": "of the metadata and media parsing, like file input and output."
+    },
+    {
+      "startSeconds": 526.713,
+      "endSeconds": 530.633,
+      "text": "And one of the cool things there is that it's also a WebCodecs-native platform."
+    },
+    {
+      "startSeconds": 530.793,
+      "endSeconds": 532.953,
+      "text": "And so, with,"
+    },
+    {
+      "startSeconds": 533.273,
+      "endSeconds": 536.873,
+      "text": "MoQ, if you're streaming around mostly WebCodecs data from a publisher,"
+    },
+    {
+      "startSeconds": 537.433,
+      "endSeconds": 541.878,
+      "text": "you can also actually use Mediabunny to do VOD,"
+    },
+    {
+      "startSeconds": 541.878,
+      "endSeconds": 544.918,
+      "text": "like, stream to VOD"
+    },
+    {
+      "startSeconds": 545.318,
+      "endSeconds": 547.078,
+      "text": "pretty trivially because, like,"
+    },
+    {
+      "startSeconds": 547.318,
+      "endSeconds": 551.398,
+      "text": "Mediabunny can run on any Node.js or TypeScript server"
+    },
+    {
+      "startSeconds": 551.643,
+      "endSeconds": 554.203,
+      "text": "and natively just take in EncodedVideoChunks and then"
+    },
+    {
+      "startSeconds": 554.203,
+      "endSeconds": 557.003,
+      "text": "mux that into a video file without any parsing,"
+    },
+    {
+      "startSeconds": 557.003,
+      "endSeconds": 561.083,
+      "text": "any kind of, like, you know, decoding, encoding, whatever, because it, like,"
+    },
+    {
+      "startSeconds": 561.483,
+      "endSeconds": 563.323,
+      "text": "speaks the same language as, like, the MoQ libraries."
+    },
+    {
+      "startSeconds": 563.64,
+      "endSeconds": 567.64,
+      "text": "So it's actually quite beautiful that, like, those are both interoperable"
+    },
+    {
+      "startSeconds": 567.64,
+      "endSeconds": 568.44,
+      "text": "out of the box."
+    },
+    {
+      "startSeconds": 569.757,
+      "endSeconds": 572.717,
+      "text": "One of the other things—one of the projects I was working on is,"
+    },
+    {
+      "startSeconds": 572.717,
+      "endSeconds": 575.677,
+      "text": "like, what if you actually tried to make FFmpeg in the browser?"
+    },
+    {
+      "startSeconds": 575.997,
+      "endSeconds": 577.917,
+      "text": "So I started a project called Carrot."
+    },
+    {
+      "startSeconds": 578.397,
+      "endSeconds": 580.637,
+      "text": "And I think the idea there is, like,"
+    },
+    {
+      "startSeconds": 580.637,
+      "endSeconds": 583.037,
+      "text": "one of the missing things in this whole piece is, like,"
+    },
+    {
+      "startSeconds": 583.502,
+      "endSeconds": 586.382,
+      "text": "all of, like, the video filter operations that you normally do,"
+    },
+    {
+      "startSeconds": 586.382,
+      "endSeconds": 588.622,
+      "text": "like resizing, cropping, overlaying."
+    },
+    {
+      "startSeconds": 589.022,
+      "endSeconds": 592.702,
+      "text": "And so, Carrot essentially creates its own interface"
+    },
+    {
+      "startSeconds": 592.862,
+      "endSeconds": 595.822,
+      "text": "for, like, how you'd make an FFmpeg command,"
+    },
+    {
+      "startSeconds": 595.822,
+      "endSeconds": 598.222,
+      "text": "but, like, in this, like, doc IR format."
+    },
+    {
+      "startSeconds": 598.222,
+      "endSeconds": 599.197,
+      "text": "And so, essentially, like,"
+    },
+    {
+      "startSeconds": 599.197,
+      "endSeconds": 602.477,
+      "text": "anything you could do in FFmpeg and for which you could have an FFmpeg command,"
+    },
+    {
+      "startSeconds": 602.557,
+      "endSeconds": 606.157,
+      "text": "you can also create, like, a Carrot doc, and then that would essentially"
+    },
+    {
+      "startSeconds": 606.157,
+      "endSeconds": 610.477,
+      "text": "do the same operation, but with WebGPU and WebCodecs instead of FFmpeg."
+    },
+    {
+      "startSeconds": 611.262,
+      "endSeconds": 613.662,
+      "text": "And then probably the most useful thing that I've built,"
+    },
+    {
+      "startSeconds": 613.662,
+      "endSeconds": 616.222,
+      "text": "again, is, like, this WebCodecs Fundamentals project,"
+    },
+    {
+      "startSeconds": 616.542,
+      "endSeconds": 619.902,
+      "text": "which is, like, a dataset of what codecs are supported where."
+    },
+    {
+      "startSeconds": 620.222,
+      "endSeconds": 622.062,
+      "text": "And so with 7 million"
+    },
+    {
+      "startSeconds": 622.622,
+      "endSeconds": 625.182,
+      "text": "real user sessions and 9 billion samples of,"
+    },
+    {
+      "startSeconds": 625.182,
+      "endSeconds": 627.987,
+      "text": "like, codec tests across user devices."
+    },
+    {
+      "startSeconds": 628.307,
+      "endSeconds": 632.947,
+      "text": "So here's the... Some of the most interesting things I found. One is"
+    },
+    {
+      "startSeconds": 633.107,
+      "endSeconds": 637.667,
+      "text": "that AV1 support is now past 91%"
+    },
+    {
+      "startSeconds": 637.667,
+      "endSeconds": 642.162,
+      "text": "of devices globally, which to me was interesting."
+    },
+    {
+      "startSeconds": 643.442,
+      "endSeconds": 645.762,
+      "text": "One of the other interesting bits is that you"
+    },
+    {
+      "startSeconds": 645.762,
+      "endSeconds": 650.482,
+      "text": "actually don't need H.264 or VP9 as a"
+    },
+    {
+      "startSeconds": 650.642,
+      "endSeconds": 654.642,
+      "text": "fallback anymore. Like, if you're fine with 96—99-whatever support,"
+    },
+    {
+      "startSeconds": 655.257,
+      "endSeconds": 660.297,
+      "text": "you can get by entirely with AV1 and HEVC, which I found was pretty cool."
+    },
+    {
+      "startSeconds": 661.017,
+      "endSeconds": 663.657,
+      "text": "And then finally, audio encoding,"
+    },
+    {
+      "startSeconds": 664.217,
+      "endSeconds": 665.897,
+      "text": "Like, it's weirdly limited."
+    },
+    {
+      "startSeconds": 665.897,
+      "endSeconds": 668.217,
+      "text": "Like, all these things like MP3 and FLAC, like,"
+    },
+    {
+      "startSeconds": 668.217,
+      "endSeconds": 671.882,
+      "text": "you cannot encode any of them in the browser even though it sounds like you should,"
+    },
+    {
+      "startSeconds": 671.882,
+      "endSeconds": 673.882,
+      "text": "but then those don't need hardware acceleration;"
+    },
+    {
+      "startSeconds": 673.882,
+      "endSeconds": 675.802,
+      "text": "you can just implement them in software."
+    },
+    {
+      "startSeconds": 676.522,
+      "endSeconds": 679.722,
+      "text": "Finally, if you want to get started yourself with WebCodecs,"
+    },
+    {
+      "startSeconds": 679.722,
+      "endSeconds": 681.562,
+      "text": "let me just leave you with some practical advice"
+    },
+    {
+      "startSeconds": 681.962,
+      "endSeconds": 684.442,
+      "text": "in the real world. This was my prompt for Mediabunny—"
+    },
+    {
+      "startSeconds": 684.442,
+      "endSeconds": 688.267,
+      "text": "Sorry. My prompt for Big Buck Bunny in real life."
+    },
+    {
+      "startSeconds": 689.387,
+      "endSeconds": 690.107,
+      "text": "So"
+    },
+    {
+      "startSeconds": 690.187,
+      "endSeconds": 694.507,
+      "text": "first, LLMs are still bad at WebCodecs, so please go read the docs."
+    },
+    {
+      "startSeconds": 694.907,
+      "endSeconds": 698.907,
+      "text": "I made an LLM-friendly version of my docs. It's all just Markdown files."
+    },
+    {
+      "startSeconds": 700.782,
+      "endSeconds": 704.462,
+      "text": "Two, please keep in mind that the GPU and CPU are different things."
+    },
+    {
+      "startSeconds": 704.462,
+      "endSeconds": 707.022,
+      "text": "So when you're doing something like decoding video"
+    },
+    {
+      "startSeconds": 707.182,
+      "endSeconds": 710.142,
+      "text": "or rendering, like, keep in mind that you're shuffling"
+    },
+    {
+      "startSeconds": 710.142,
+      "endSeconds": 713.857,
+      "text": "data between different parts of your users' devices."
+    },
+    {
+      "startSeconds": 714.417,
+      "endSeconds": 716.817,
+      "text": "And so that shows up in, like, the kinds of,"
+    },
+    {
+      "startSeconds": 717.057,
+      "endSeconds": 719.217,
+      "text": "data primitives and methods you can use,"
+    },
+    {
+      "startSeconds": 719.697,
+      "endSeconds": 724.097,
+      "text": "and there's always a performance cost to shipping data between the GPU and the CPU."
+    },
+    {
+      "startSeconds": 724.097,
+      "endSeconds": 727.682,
+      "text": "And so something as simple as using Canvas 2D versus WebGPU to render"
+    },
+    {
+      "startSeconds": 727.682,
+      "endSeconds": 731.522,
+      "text": "a video frame has a huge performance difference, especially across browsers."
+    },
+    {
+      "startSeconds": 732.642,
+      "endSeconds": 735.842,
+      "text": "Randomly, WebCodecs and Web Audio don't talk to each other."
+    },
+    {
+      "startSeconds": 735.922,
+      "endSeconds": 740.882,
+      "text": "So there's, like, no point in trying to use WebCodecs to play audio in the browser."
+    },
+    {
+      "startSeconds": 741.777,
+      "endSeconds": 744.417,
+      "text": "And this is so incredibly stupid"
+    },
+    {
+      "startSeconds": 744.657,
+      "endSeconds": 749.537,
+      "text": "that I found it easier to—instead of working with WebCodecs with audio,"
+    },
+    {
+      "startSeconds": 749.537,
+      "endSeconds": 754.257,
+      "text": "I just remux encoded audio into temporary, like, AAC files and then"
+    },
+    {
+      "startSeconds": 754.257,
+      "endSeconds": 758.242,
+      "text": "play them in Web Audio because that's more efficient and faster."
+    },
+    {
+      "startSeconds": 758.642,
+      "endSeconds": 762.722,
+      "text": "I don't know. And then finally, use the Streams API because that handles a lot of,"
+    },
+    {
+      "startSeconds": 762.722,
+      "endSeconds": 765.922,
+      "text": "like, the memory and encoding pressure that you'd normally find"
+    },
+    {
+      "startSeconds": 766.402,
+      "endSeconds": 767.522,
+      "text": "when using this API."
+    },
+    {
+      "startSeconds": 767.727,
+      "endSeconds": 770.527,
+      "text": "And it's really elegant if you want to add other kinds of post-processing,"
+    },
+    {
+      "startSeconds": 770.527,
+      "endSeconds": 772.447,
+      "text": "like adding in video filters and such,"
+    },
+    {
+      "startSeconds": 773.487,
+      "endSeconds": 776.047,
+      "text": "through your stream. So use the Streams API."
+    },
+    {
+      "startSeconds": 776.767,
+      "endSeconds": 778.127,
+      "text": "So here's some"
+    },
+    {
+      "startSeconds": 778.527,
+      "endSeconds": 780.207,
+      "text": "random projects in case you're interested"
+    },
+    {
+      "startSeconds": 780.207,
+      "endSeconds": 782.047,
+      "text": "in delving deeper into the WebCodecs aspect."
+    },
+    {
+      "startSeconds": 782.047,
+      "endSeconds": 783.407,
+      "text": "There's obviously my"
+    },
+    {
+      "startSeconds": 784.112,
+      "endSeconds": 787.792,
+      "text": "website, webcodecsfundamentals.org. Also, Mediabunny,"
+    },
+    {
+      "startSeconds": 788.192,
+      "endSeconds": 793.152,
+      "text": "and, there's the official docs. And then, obviously, you can reach out to me. And,"
+    },
+    {
+      "startSeconds": 794.942,
+      "endSeconds": 796.702,
+      "text": "yeah, that's that's it. That's all I got."
+    }
+  ]
+}

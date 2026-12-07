@@ -1,0 +1,146 @@
+{
+  "aman-sharma-konstantin-tsoy": {
+    "1080p": {
+      "bytes": 125072042,
+      "durationSeconds": 1136.512
+    },
+    "720p": {
+      "bytes": 91904570,
+      "durationSeconds": 1136.512
+    },
+    "480p": {
+      "bytes": 75274825,
+      "durationSeconds": 1136.512
+    },
+    "audio": {
+      "bytes": 45301269,
+      "durationSeconds": 1136.512
+    }
+  },
+  "mike-english": {
+    "1080p": {
+      "bytes": 172993847,
+      "durationSeconds": 953.173
+    },
+    "720p": {
+      "bytes": 98641232,
+      "durationSeconds": 953.173
+    },
+    "480p": {
+      "bytes": 74019932,
+      "durationSeconds": 953.173
+    },
+    "audio": {
+      "bytes": 37993417,
+      "durationSeconds": 953.173
+    }
+  },
+  "david-von-wrangel": {
+    "1080p": {
+      "bytes": 97987862,
+      "durationSeconds": 486.037
+    },
+    "720p": {
+      "bytes": 59833317,
+      "durationSeconds": 486.037
+    },
+    "480p": {
+      "bytes": 45032265,
+      "durationSeconds": 486.037
+    },
+    "audio": {
+      "bytes": 19373524,
+      "durationSeconds": 486.037
+    }
+  },
+  "sam-bhattacharyya": {
+    "1080p": {
+      "bytes": 91630119,
+      "durationSeconds": 805.867
+    },
+    "720p": {
+      "bytes": 61881632,
+      "durationSeconds": 805.867
+    },
+    "480p": {
+      "bytes": 51563753,
+      "durationSeconds": 805.867
+    },
+    "audio": {
+      "bytes": 32121817,
+      "durationSeconds": 805.867
+    }
+  },
+  "vanessa-pyne": {
+    "1080p": {
+      "bytes": 166216279,
+      "durationSeconds": 902.443
+    },
+    "720p": {
+      "bytes": 107026647,
+      "durationSeconds": 902.443
+    },
+    "480p": {
+      "bytes": 82924572,
+      "durationSeconds": 902.443
+    },
+    "audio": {
+      "bytes": 35971340,
+      "durationSeconds": 902.443
+    }
+  },
+  "will-law": {
+    "1080p": {
+      "bytes": 171435215,
+      "durationSeconds": 1094.4
+    },
+    "720p": {
+      "bytes": 113171367,
+      "durationSeconds": 1094.4
+    },
+    "480p": {
+      "bytes": 86502430,
+      "durationSeconds": 1094.4
+    },
+    "audio": {
+      "bytes": 43622643,
+      "durationSeconds": 1094.4
+    }
+  },
+  "alan-frindell": {
+    "1080p": {
+      "bytes": 112785041,
+      "durationSeconds": 884.736
+    },
+    "720p": {
+      "bytes": 74278458,
+      "durationSeconds": 884.736
+    },
+    "480p": {
+      "bytes": 59182630,
+      "durationSeconds": 884.736
+    },
+    "audio": {
+      "bytes": 35265536,
+      "durationSeconds": 884.736
+    }
+  },
+  "luke-curley": {
+    "1080p": {
+      "bytes": 89618373,
+      "durationSeconds": 816.939
+    },
+    "720p": {
+      "bytes": 66373598,
+      "durationSeconds": 816.939
+    },
+    "480p": {
+      "bytes": 55359360,
+      "durationSeconds": 816.939
+    },
+    "audio": {
+      "bytes": 32563188,
+      "durationSeconds": 816.939
+    }
+  }
+}

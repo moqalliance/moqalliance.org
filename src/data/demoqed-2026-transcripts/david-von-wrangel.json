@@ -1,0 +1,621 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction",
+      "summary": "Why Evolve Robotics built a remote control platform."
+    },
+    {
+      "startSeconds": 60.87,
+      "title": "Teleoperation over MoQ",
+      "summary": "Operators use VR, mixed reality, leader arms, desktop, or mobile controls."
+    },
+    {
+      "startSeconds": 90.73,
+      "title": "What the robot and operator exchange",
+      "summary": "The relay carries scene data, controls, collaboration, and events in addition to audio and video."
+    },
+    {
+      "startSeconds": 208.58,
+      "title": "Progressive point clouds",
+      "summary": "Morton ordering helps send a coarse view first and refine it as more frames arrive."
+    },
+    {
+      "startSeconds": 269.25,
+      "title": "Demo: a throttled connection",
+      "summary": "The operator can still see the full scene at lower detail when later refinement frames drop."
+    },
+    {
+      "startSeconds": 318.52,
+      "title": "Handing off control",
+      "summary": "The relay admits a control term, and the robot rejects stale commands."
+    },
+    {
+      "startSeconds": 372.08,
+      "title": "Backend events and late joiners",
+      "summary": "The backend sends events as MoQ groups and shares presence through announced paths."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 10.48,
+      "endSeconds": 13.28,
+      "text": "Who drove here today in a Waymo?"
+    },
+    {
+      "startSeconds": 13.28,
+      "endSeconds": 13.68,
+      "text": "Anyone?"
+    },
+    {
+      "startSeconds": 15.235,
+      "endSeconds": 17.395,
+      "text": "Okay, awesome. There are a few people."
+    },
+    {
+      "startSeconds": 17.875,
+      "endSeconds": 20.275,
+      "text": "So, Waymo is a robot."
+    },
+    {
+      "startSeconds": 20.435,
+      "endSeconds": 24.755,
+      "text": "There are delivery robots as well, and many other forms too."
+    },
+    {
+      "startSeconds": 24.915,
+      "endSeconds": 29.235,
+      "text": "We are really interested in pushing manipulators, delivery robots,"
+    },
+    {
+      "startSeconds": 29.88,
+      "endSeconds": 35.08,
+      "text": "and bringing just more robots into our lives, like great companies like Waymo are"
+    },
+    {
+      "startSeconds": 35.08,
+      "endSeconds": 35.64,
+      "text": "doing."
+    },
+    {
+      "startSeconds": 36.52,
+      "endSeconds": 41.88,
+      "text": "So, we started building a remote control platform where operators around the"
+    },
+    {
+      "startSeconds": 41.88,
+      "endSeconds": 45.655,
+      "text": "world can connect to robots and do work through them."
+    },
+    {
+      "startSeconds": 46.455,
+      "endSeconds": 51.495,
+      "text": "And today, I'll be talking about a few things beyond media."
+    },
+    {
+      "startSeconds": 52.375,
+      "endSeconds": 57.575,
+      "text": "Obviously, we do video and we do audio, but there's so much more, so I hope I can share"
+    },
+    {
+      "startSeconds": 57.575,
+      "endSeconds": 58.695,
+      "text": "a little glimpse with you."
+    },
+    {
+      "startSeconds": 60.87,
+      "endSeconds": 64.47,
+      "text": "This is roughly how it looks like when we have operators connecting through our"
+    },
+    {
+      "startSeconds": 64.47,
+      "endSeconds": 69.67,
+      "text": "platform. They can connect through a VR headset to control robots remotely,"
+    },
+    {
+      "startSeconds": 69.83,
+      "endSeconds": 71.67,
+      "text": "whether that's hardware or simulation."
+    },
+    {
+      "startSeconds": 72.375,
+      "endSeconds": 77.575,
+      "text": "We have people also connecting to robots in the same room with mixed reality."
+    },
+    {
+      "startSeconds": 78.295,
+      "endSeconds": 83.335,
+      "text": "And there are leader arms that people are connecting to the robots and computers as"
+    },
+    {
+      "startSeconds": 83.335,
+      "endSeconds": 87.655,
+      "text": "well. There's some things that you can even do with the desktop or with a mobile app as"
+    },
+    {
+      "startSeconds": 87.655,
+      "endSeconds": 89.37,
+      "text": "well, like driving this one around."
+    },
+    {
+      "startSeconds": 90.73,
+      "endSeconds": 95.05,
+      "text": "And all of that is involving a lot of stuff."
+    },
+    {
+      "startSeconds": 97.29,
+      "endSeconds": 99.61,
+      "text": "Let's start with the left column."
+    },
+    {
+      "startSeconds": 100.01,
+      "endSeconds": 101.85,
+      "text": "There is video that we are streaming."
+    },
+    {
+      "startSeconds": 101.85,
+      "endSeconds": 103.53,
+      "text": "We have stereo camera streams."
+    },
+    {
+      "startSeconds": 103.635,
+      "endSeconds": 107.555,
+      "text": "We have depth camera streams. And there's audio, like many of you guys are also"
+    },
+    {
+      "startSeconds": 107.555,
+      "endSeconds": 112.115,
+      "text": "doing. But there is so much more that we have to get across when you want to control"
+    },
+    {
+      "startSeconds": 112.115,
+      "endSeconds": 112.995,
+      "text": "a robot."
+    },
+    {
+      "startSeconds": 113.395,
+      "endSeconds": 116.915,
+      "text": "Like there are meshes that we are getting across."
+    },
+    {
+      "startSeconds": 116.915,
+      "endSeconds": 119.89,
+      "text": "There are point clouds and there are prompts."
+    },
+    {
+      "startSeconds": 119.89,
+      "endSeconds": 125.01,
+      "text": "So we sometimes ask an operator, do you want to do this action or that action?"
+    },
+    {
+      "startSeconds": 125.01,
+      "endSeconds": 127.41,
+      "text": "And then an autonomous sequence is taking over."
+    },
+    {
+      "startSeconds": 127.41,
+      "endSeconds": 132.53,
+      "text": "Beyond that, there is more stuff in terms of collaboration that's"
+    },
+    {
+      "startSeconds": 132.53,
+      "endSeconds": 137.835,
+      "text": "important. Like we have voice chats between different operators"
+    },
+    {
+      "startSeconds": 138.395,
+      "endSeconds": 141.675,
+      "text": "and observers. There are agents who can join as well."
+    },
+    {
+      "startSeconds": 141.675,
+      "endSeconds": 144.635,
+      "text": "You can take over control. You can relinquish control."
+    },
+    {
+      "startSeconds": 145.61,
+      "endSeconds": 149.77,
+      "text": "And on the backend, we have events."
+    },
+    {
+      "startSeconds": 149.85,
+      "endSeconds": 151.69,
+      "text": "There's presence tracking."
+    },
+    {
+      "startSeconds": 152.41,
+      "endSeconds": 154.73,
+      "text": "And we even have cloud recorders too."
+    },
+    {
+      "startSeconds": 155.61,
+      "endSeconds": 160.795,
+      "text": "Beyond that, we even stream logs from the robots over Media over QUIC to the"
+    },
+    {
+      "startSeconds": 160.795,
+      "endSeconds": 165.675,
+      "text": "backend. There is a fleet monitor where you can observe multiple robots."
+    },
+    {
+      "startSeconds": 165.675,
+      "endSeconds": 169.595,
+      "text": "So there's a lot of stuff that we are using Media over QUIC for."
+    },
+    {
+      "startSeconds": 171.21,
+      "endSeconds": 175.61,
+      "text": "Honestly, in the very beginning, we were just fully on WebRTC."
+    },
+    {
+      "startSeconds": 175.61,
+      "endSeconds": 178.49,
+      "text": "We just did some data, some media."
+    },
+    {
+      "startSeconds": 178.57,
+      "endSeconds": 181.93,
+      "text": "And we had a lot of other services to do some of these other parts."
+    },
+    {
+      "startSeconds": 181.93,
+      "endSeconds": 185.77,
+      "text": "So when we switched to a relay, a huge amount got unlocked."
+    },
+    {
+      "startSeconds": 187.265,
+      "endSeconds": 192.065,
+      "text": "Today, I want to give you a bit more information about how we do point"
+    },
+    {
+      "startSeconds": 192.065,
+      "endSeconds": 197.345,
+      "text": "clouds, how we do controls, and how we stream events from the"
+    },
+    {
+      "startSeconds": 197.345,
+      "endSeconds": 198.705,
+      "text": "backend back to robots."
+    },
+    {
+      "startSeconds": 199.06,
+      "endSeconds": 202.5,
+      "text": "If you have any other questions about the other parts, just come to me after the"
+    },
+    {
+      "startSeconds": 202.5,
+      "endSeconds": 205.06,
+      "text": "talk, and I'd love to hear them."
+    },
+    {
+      "startSeconds": 208.58,
+      "endSeconds": 213.78,
+      "text": "All right. So for point clouds, there are many, many points that we want to stream"
+    },
+    {
+      "startSeconds": 213.78,
+      "endSeconds": 217.795,
+      "text": "over. So there are sometimes hundreds of thousands of points."
+    },
+    {
+      "startSeconds": 218.035,
+      "endSeconds": 222.915,
+      "text": "And what we end up doing is we quantize these points into a set volume."
+    },
+    {
+      "startSeconds": 223.395,
+      "endSeconds": 225.875,
+      "text": "And then there is something really neat that you can do."
+    },
+    {
+      "startSeconds": 225.875,
+      "endSeconds": 228.115,
+      "text": "It's called, like, Morton curves, where you can"
+    },
+    {
+      "startSeconds": 229.3,
+      "endSeconds": 230.74,
+      "text": "sort these points."
+    },
+    {
+      "startSeconds": 231.38,
+      "endSeconds": 234.18,
+      "text": "And that has a really neat"
+    },
+    {
+      "startSeconds": 236.5,
+      "endSeconds": 241.38,
+      "text": "property because Morton keys can be used to create something like an octahedral—like an"
+    },
+    {
+      "startSeconds": 241.38,
+      "endSeconds": 244.375,
+      "text": "octree. And they give you a refinement level."
+    },
+    {
+      "startSeconds": 244.375,
+      "endSeconds": 249.415,
+      "text": "So if you look at the GIF on the left-hand side, you can see how the whole scene"
+    },
+    {
+      "startSeconds": 249.415,
+      "endSeconds": 251.495,
+      "text": "comes as like a coarse level."
+    },
+    {
+      "startSeconds": 251.495,
+      "endSeconds": 255.975,
+      "text": "And then there are more points and points that are getting added on top as more"
+    },
+    {
+      "startSeconds": 255.975,
+      "endSeconds": 256.615,
+      "text": "frames arrive."
+    },
+    {
+      "startSeconds": 258.11,
+      "endSeconds": 263.15,
+      "text": "The way that we are doing this is that we have like one frame for the whole level."
+    },
+    {
+      "startSeconds": 263.39,
+      "endSeconds": 267.87,
+      "text": "Sorry, we have one group. And then we are sending each refinement level as separate"
+    },
+    {
+      "startSeconds": 267.87,
+      "endSeconds": 268.19,
+      "text": "frames."
+    },
+    {
+      "startSeconds": 269.255,
+      "endSeconds": 273.095,
+      "text": "So the great thing is here, let's look at the left video."
+    },
+    {
+      "startSeconds": 273.095,
+      "endSeconds": 274.775,
+      "text": "We see like a good link."
+    },
+    {
+      "startSeconds": 275.095,
+      "endSeconds": 277.975,
+      "text": "And then on the right-hand side, you see a throttled link."
+    },
+    {
+      "startSeconds": 278.455,
+      "endSeconds": 282.295,
+      "text": "Meaning that someone may experience congestion."
+    },
+    {
+      "startSeconds": 282.615,
+      "endSeconds": 286.22,
+      "text": "So they could be actually dropping the later frames."
+    },
+    {
+      "startSeconds": 286.7,
+      "endSeconds": 288.86,
+      "text": "They're still seeing the whole point cloud."
+    },
+    {
+      "startSeconds": 288.86,
+      "endSeconds": 291.58,
+      "text": "They're still getting some awareness of the whole scene."
+    },
+    {
+      "startSeconds": 291.74,
+      "endSeconds": 294.22,
+      "text": "It just looks a little bit more thin."
+    },
+    {
+      "startSeconds": 296.65,
+      "endSeconds": 300.89,
+      "text": "What is really amazing about this is that we didn't have to do anything fancy like"
+    },
+    {
+      "startSeconds": 300.89,
+      "endSeconds": 306.33,
+      "text": "simulcast or having different levels of detail that a subscriber"
+    },
+    {
+      "startSeconds": 306.33,
+      "endSeconds": 311.805,
+      "text": "has to get to. It is all just running on one track and our relays"
+    },
+    {
+      "startSeconds": 311.805,
+      "endSeconds": 314.525,
+      "text": "are giving these refinement levels for free."
+    },
+    {
+      "startSeconds": 318.525,
+      "endSeconds": 323.245,
+      "text": "Alright, so for control events, we do something really interesting"
+    },
+    {
+      "startSeconds": 323.485,
+      "endSeconds": 324.285,
+      "text": "where"
+    },
+    {
+      "startSeconds": 325.46,
+      "endSeconds": 327.62,
+      "text": "the operator asks the relay"
+    },
+    {
+      "startSeconds": 329.22,
+      "endSeconds": 333.38,
+      "text": "to get a token, so we have a path that is getting minted where there's a term, an"
+    },
+    {
+      "startSeconds": 333.38,
+      "endSeconds": 338.42,
+      "text": "epoch, and the relay [unclear], the operator is then able to publish,"
+    },
+    {
+      "startSeconds": 339.175,
+      "endSeconds": 342.215,
+      "text": "and the robot will just drop like any stale term."
+    },
+    {
+      "startSeconds": 342.215,
+      "endSeconds": 346.535,
+      "text": "So it kind of looks like we have control, the robot ID, and the term."
+    },
+    {
+      "startSeconds": 346.535,
+      "endSeconds": 351.815,
+      "text": "We're sending datagrams, and that's how we can also give"
+    },
+    {
+      "startSeconds": 351.815,
+      "endSeconds": 353.655,
+      "text": "control from one operator to another."
+    },
+    {
+      "startSeconds": 354.04,
+      "endSeconds": 358.84,
+      "text": "On the right-hand side, you kind of see this a little bit where there is an agent"
+    },
+    {
+      "startSeconds": 358.84,
+      "endSeconds": 363.08,
+      "text": "that is controlling the robot, and you see that in the roster, then I'm requesting"
+    },
+    {
+      "startSeconds": 363.08,
+      "endSeconds": 367.88,
+      "text": "control, I'm even kicking out the agent, and I'm just"
+    },
+    {
+      "startSeconds": 368.04,
+      "endSeconds": 369.24,
+      "text": "controlling the robot."
+    },
+    {
+      "startSeconds": 372.085,
+      "endSeconds": 376.965,
+      "text": "Just to give more details on how this works is that our"
+    },
+    {
+      "startSeconds": 377.205,
+      "endSeconds": 382.245,
+      "text": "backend is actually a MoQ client as well, so it is talking to the relays,"
+    },
+    {
+      "startSeconds": 383.22,
+      "endSeconds": 383.86,
+      "text": "and"
+    },
+    {
+      "startSeconds": 384.9,
+      "endSeconds": 389.7,
+      "text": "so for robots, this is great, because we can send events to the robots, like the"
+    },
+    {
+      "startSeconds": 389.7,
+      "endSeconds": 395.14,
+      "text": "controller has changed, or there are new observers who came, and the robot can"
+    },
+    {
+      "startSeconds": 395.14,
+      "endSeconds": 400.295,
+      "text": "act accordingly, like throttling the actual controls, getting slow, when"
+    },
+    {
+      "startSeconds": 400.295,
+      "endSeconds": 402.295,
+      "text": "another person comes and joins."
+    },
+    {
+      "startSeconds": 405.175,
+      "endSeconds": 410.47,
+      "text": "For the operators, they can see when control's getting"
+    },
+    {
+      "startSeconds": 410.47,
+      "endSeconds": 413.83,
+      "text": "transferred, and the roster on the right hand side, you can see this a little bit"
+    },
+    {
+      "startSeconds": 414.55,
+      "endSeconds": 419.99,
+      "text": "where the, well actually, now we'll see this, where the agent was in control, then"
+    },
+    {
+      "startSeconds": 419.99,
+      "endSeconds": 421.75,
+      "text": "I requested control, and"
+    },
+    {
+      "startSeconds": 422.665,
+      "endSeconds": 423.785,
+      "text": "I took over."
+    },
+    {
+      "startSeconds": 424.345,
+      "endSeconds": 427.625,
+      "text": "There are a few other things that we can do, like kicking an operator."
+    },
+    {
+      "startSeconds": 427.705,
+      "endSeconds": 432.585,
+      "text": "We can set a maintenance mode that will affect other operators from being not"
+    },
+    {
+      "startSeconds": 432.585,
+      "endSeconds": 436.585,
+      "text": "connected anymore, if we want the robot to be silent for some time."
+    },
+    {
+      "startSeconds": 438.35,
+      "endSeconds": 443.39,
+      "text": "We do this mainly by just sending one group per event."
+    },
+    {
+      "startSeconds": 443.95,
+      "endSeconds": 447.39,
+      "text": "There is some replay that's happening for late joiners."
+    },
+    {
+      "startSeconds": 447.87,
+      "endSeconds": 451.945,
+      "text": "What was really neat was actually the roster that you see on the right-hand side."
+    },
+    {
+      "startSeconds": 451.945,
+      "endSeconds": 456.105,
+      "text": "We didn't use any sync engines, there are no other events that we are sending over."
+    },
+    {
+      "startSeconds": 456.105,
+      "endSeconds": 461.305,
+      "text": "This is just using the announce paths with Media over QUIC, so"
+    },
+    {
+      "startSeconds": 461.385,
+      "endSeconds": 466.44,
+      "text": "it was actually amazing to drop from the WebRTC days the signaling"
+    },
+    {
+      "startSeconds": 466.44,
+      "endSeconds": 471.56,
+      "text": "servers, the syncing services that we had, and just do all of that"
+    },
+    {
+      "startSeconds": 471.56,
+      "endSeconds": 472.84,
+      "text": "over MoQ relays."
+    },
+    {
+      "startSeconds": 475.017,
+      "endSeconds": 477.417,
+      "text": "So I carved a lot of room for questions."
+    },
+    {
+      "startSeconds": 478.057,
+      "endSeconds": 479.017,
+      "text": "Happy to take them."
+    }
+  ]
+}

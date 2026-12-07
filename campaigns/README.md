@@ -4,13 +4,28 @@ Each campaign is a JSON manifest containing event details, campaign copy rules,
 theme colors, and card data. The generator produces platform-specific images,
 post copy, and alt text from that manifest.
 
+## DEMOQED 2026 recordings
+
+Each talk has a ready-to-share [X card](./demoqed-2026-talks/x/) and
+[LinkedIn card](./demoqed-2026-talks/linkedin/). Use the matching slug in
+[copy.md](./demoqed-2026-talks/copy.md) for the talk URL, suggested post, and
+image alt text. These files stay in the repository and aren’t served by the website.
+
+To regenerate the recording cards after editing `demoqed-2026-talks.json`:
+
+```sh
+node scripts/generate-demoqed-2026-talk-cards.mjs
+```
+
+## Speaker campaigns
+
 Generate the DEMOQED speaker campaign:
 
 ```sh
 npm run generate:social
 ```
 
-Generate any campaign manifest:
+Generate another speaker campaign from its manifest:
 
 ```sh
 npm run generate:campaign -- campaigns/example.json

@@ -1,0 +1,1411 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction to OpenMOQ and MOQX",
+      "summary": "Alan Frindell introduces OpenMOQ’s MOQX relay, built on Meta’s C++ moxygen library with support for both Meta’s mvfst and picoquic QUIC stacks."
+    },
+    {
+      "startSeconds": 94.38,
+      "title": "The fan-out problem and threading constraints",
+      "summary": "He frames relay scaling as multi-core object fan-out constrained by event-driven, non-thread-safe QUIC/MOQT sessions and shared relay state such as namespaces, subscriptions, cache, and Top-N."
+    },
+    {
+      "startSeconds": 171.6,
+      "title": "Three threading architectures for relay fan-out",
+      "summary": "Frindell compares a single-threaded relay, a dedicated relay thread using lock-free queues, and per-thread Local Forwarders that cut cross-thread hops from per-subscriber to per-thread."
+    },
+    {
+      "startSeconds": 355.74,
+      "title": "Benchmark setup and Local Forwarders vs. Relay Thread",
+      "summary": "Using two 48-core AWS c7gn.12xlarge hosts and 80+ metrics, he shows Local Forwarders cut CPU cost by 15–20% at moderate load and reduce average latency by 20%, though scaling bends past four threads."
+    },
+    {
+      "startSeconds": 551.04,
+      "title": "Max throughput: mvfst vs. picoquic",
+      "summary": "Stress-testing 16 Mbps, 4 Mbps, and 1 Mbps profiles up to 68.5 Gbps and 20,000 subscribers shows mvfst leads on high-bitrate tracks while picoquic excels on many smaller tracks."
+    },
+    {
+      "startSeconds": 657.54,
+      "title": "Lessons learned: L3 cache, memcpy, and complexity",
+      "summary": "He explains how exceeding L3 cache causes non-linear scaling, why copying payloads once per thread avoids refcount cache-line contention, and the distributed-state bugs introduced by Local Forwarders."
+    },
+    {
+      "startSeconds": 810.12,
+      "title": "Conclusion and future work",
+      "summary": "Frindell outlines next steps for higher throughput—micro-optimizations, shrinking working set size, and kernel egress improvements like zero-copy, AF_XDP, and io_uring—and invites contributions to MOQX."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 9.6,
+      "endSeconds": 12.72,
+      "text": "So, for folks who don't know me, my name is Alan Frindell."
+    },
+    {
+      "startSeconds": 12.96,
+      "endSeconds": 15.385,
+      "text": "I've spent the last 15 years"
+    },
+    {
+      "startSeconds": 15.385,
+      "endSeconds": 19.545,
+      "text": "working at Meta on protocol implementation and standardization."
+    },
+    {
+      "startSeconds": 20.105,
+      "endSeconds": 22.745,
+      "text": "About five years ago, I was part of the original crew"
+    },
+    {
+      "startSeconds": 22.745,
+      "endSeconds": 26.585,
+      "text": "that launched the standardization effort of MoQ,"
+    },
+    {
+      "startSeconds": 26.905,
+      "endSeconds": 30.185,
+      "text": "and I served as the chair of the work—co-chair of the working group for"
+    },
+    {
+      "startSeconds": 30.64,
+      "endSeconds": 32.08,
+      "text": "a couple of years."
+    },
+    {
+      "startSeconds": 32.32,
+      "endSeconds": 33.68,
+      "text": "And for the last 18 months,"
+    },
+    {
+      "startSeconds": 33.68,
+      "endSeconds": 36.64,
+      "text": "I've been the co-editor of the MoQ Transport specification."
+    },
+    {
+      "startSeconds": 37.44,
+      "endSeconds": 40.48,
+      "text": "Earlier this year, I reduced my role at Meta to part-time,"
+    },
+    {
+      "startSeconds": 40.48,
+      "endSeconds": 42.64,
+      "text": "and I founded my own company called Atomic Quokka."
+    },
+    {
+      "startSeconds": 43.275,
+      "endSeconds": 45.435,
+      "text": "And we've partnered with OpenMOQ to build"
+    },
+    {
+      "startSeconds": 45.675,
+      "endSeconds": 48.955,
+      "text": "open-source software that will advance the MoQ ecosystem."
+    },
+    {
+      "startSeconds": 48.955,
+      "endSeconds": 50.875,
+      "text": "And the part that I work most directly on"
+    },
+    {
+      "startSeconds": 51.195,
+      "endSeconds": 52.635,
+      "text": "is the MOQX relay."
+    },
+    {
+      "startSeconds": 53.195,
+      "endSeconds": 57.97,
+      "text": "So what is the MOQX relay? It is—it's a MoQ relay."
+    },
+    {
+      "startSeconds": 57.97,
+      "endSeconds": 62.45,
+      "text": "It's built on Meta's C++ MOQT library called moxygen,"
+    },
+    {
+      "startSeconds": 62.85,
+      "endSeconds": 63.49,
+      "text": "and,"
+    },
+    {
+      "startSeconds": 63.73,
+      "endSeconds": 65.81,
+      "text": "it's somewhat unique, I think,"
+    },
+    {
+      "startSeconds": 65.81,
+      "endSeconds": 69.01,
+      "text": "among existing relays today in that it can use more than one QUIC stack."
+    },
+    {
+      "startSeconds": 69.375,
+      "endSeconds": 72.255,
+      "text": "It supports Meta's QUIC stack out of the box, mvfst,"
+    },
+    {
+      "startSeconds": 72.735,
+      "endSeconds": 75.135,
+      "text": "which is a QUIC stack that serves, I think,"
+    },
+    {
+      "startSeconds": 75.135,
+      "endSeconds": 76.895,
+      "text": "something like 10% of all internet traffic."
+    },
+    {
+      "startSeconds": 76.895,
+      "endSeconds": 79.535,
+      "text": "It's deployed both in mobile apps and in the data center."
+    },
+    {
+      "startSeconds": 80.175,
+      "endSeconds": 83.695,
+      "text": "It's highly performant. It has very... A lot of nice observability properties,"
+    },
+    {
+      "startSeconds": 84.24,
+      "endSeconds": 85.6,
+      "text": "and it's battle-tested."
+    },
+    {
+      "startSeconds": 85.92,
+      "endSeconds": 91.04,
+      "text": "We also support picoquic, which is a much smaller footprint, slimmer QUIC stack,"
+    },
+    {
+      "startSeconds": 91.2,
+      "endSeconds": 93.76,
+      "text": "but we've measured it. It's also quite performant."
+    },
+    {
+      "startSeconds": 95.44,
+      "endSeconds": 97.84,
+      "text": "So when we talk about scaling the MOQX relay,"
+    },
+    {
+      "startSeconds": 97.84,
+      "endSeconds": 101.915,
+      "text": "the core scaling problem in MoQ is efficient fan-out across"
+    },
+    {
+      "startSeconds": 102.315,
+      "endSeconds": 104.075,
+      "text": "N different CPU cores."
+    },
+    {
+      "startSeconds": 104.315,
+      "endSeconds": 106.635,
+      "text": "And this is kind of a diagram of what that looks like."
+    },
+    {
+      "startSeconds": 106.635,
+      "endSeconds": 109.115,
+      "text": "So you have objects coming in from the publisher."
+    },
+    {
+      "startSeconds": 109.115,
+      "endSeconds": 111.515,
+      "text": "They hit some fan-out component that needs to replicate"
+    },
+    {
+      "startSeconds": 111.515,
+      "endSeconds": 113.755,
+      "text": "that object across all those different subscribers."
+    },
+    {
+      "startSeconds": 114.21,
+      "endSeconds": 116.85,
+      "text": "And so that's like the work that we have to do."
+    },
+    {
+      "startSeconds": 116.85,
+      "endSeconds": 119.17,
+      "text": "And the question is how are we gonna divide,"
+    },
+    {
+      "startSeconds": 119.57,
+      "endSeconds": 122.93,
+      "text": "that work up amongst the CPU cores to scale efficiently?"
+    },
+    {
+      "startSeconds": 125.17,
+      "endSeconds": 128.69,
+      "text": "There's a few constraints on this problem. So some come from the transport."
+    },
+    {
+      "startSeconds": 128.805,
+      "endSeconds": 131.445,
+      "text": "So both of these QUIC stacks are event-driven,"
+    },
+    {
+      "startSeconds": 131.925,
+      "endSeconds": 133.605,
+      "text": "and the connections"
+    },
+    {
+      "startSeconds": 133.685,
+      "endSeconds": 136.005,
+      "text": "the connections are multiplexed on an event loop."
+    },
+    {
+      "startSeconds": 136.005,
+      "endSeconds": 138.965,
+      "text": "So there'll be like an I/O thread that has all of the QUIC"
+    },
+    {
+      "startSeconds": 139.285,
+      "endSeconds": 141.285,
+      "text": "connections that were accepted in that thread."
+    },
+    {
+      "startSeconds": 141.63,
+      "endSeconds": 143.79,
+      "text": "And the QUIC connection state and the MOQT session"
+    },
+    {
+      "startSeconds": 143.79,
+      "endSeconds": 145.79,
+      "text": "state that lives with it is not thread-safe."
+    },
+    {
+      "startSeconds": 145.95,
+      "endSeconds": 149.55,
+      "text": "So that's one important constraint when we think about how we're gonna scale MOQX."
+    },
+    {
+      "startSeconds": 149.87,
+      "endSeconds": 152.51,
+      "text": "Another important constraint is the relay state itself."
+    },
+    {
+      "startSeconds": 152.51,
+      "endSeconds": 156.27,
+      "text": "So in MoQ, there's a bunch of different state that the relay has to keep consistent."
+    },
+    {
+      "startSeconds": 157.225,
+      "endSeconds": 160.105,
+      "text": "There's namespaces being advertised by publishers."
+    },
+    {
+      "startSeconds": 160.185,
+      "endSeconds": 163.465,
+      "text": "There's the current set of active subscriptions and the subscriber lists."
+    },
+    {
+      "startSeconds": 163.465,
+      "endSeconds": 164.505,
+      "text": "You have the cache."
+    },
+    {
+      "startSeconds": 164.585,
+      "endSeconds": 166.665,
+      "text": "And then MOQX also supports a feature"
+    },
+    {
+      "startSeconds": 166.825,
+      "endSeconds": 169.385,
+      "text": "called Top-N where you can just select a certain subset."
+    },
+    {
+      "startSeconds": 169.385,
+      "endSeconds": 172.2,
+      "text": "All this state needs to be maintained consistently."
+    },
+    {
+      "startSeconds": 172.44,
+      "endSeconds": 175.24,
+      "text": "So those constraints lead to a few different designs."
+    },
+    {
+      "startSeconds": 175.56,
+      "endSeconds": 178.12,
+      "text": "So the first design where we started, where I think probably a lot"
+    },
+    {
+      "startSeconds": 178.12,
+      "endSeconds": 181.0,
+      "text": "of MoQ relay developers start, is single-threaded architecture."
+    },
+    {
+      "startSeconds": 181.0,
+      "endSeconds": 185.8,
+      "text": "So you basically don't need any locks. It's pretty much as simple as it gets."
+    },
+    {
+      "startSeconds": 186.575,
+      "endSeconds": 190.175,
+      "text": "But there is a hazard, which is that if you have long fan-outs, if you"
+    },
+    {
+      "startSeconds": 190.175,
+      "endSeconds": 193.615,
+      "text": "have 1,000 subscribers, then as you're iterating down this list of subscribers,"
+    },
+    {
+      "startSeconds": 193.855,
+      "endSeconds": 195.935,
+      "text": "you've stopped everything that's happening in that thread."
+    },
+    {
+      "startSeconds": 195.935,
+      "endSeconds": 197.135,
+      "text": "You're not processing any ACKs."
+    },
+    {
+      "startSeconds": 197.135,
+      "endSeconds": 199.055,
+      "text": "You're not receiving data from any other tracks,"
+    },
+    {
+      "startSeconds": 199.055,
+      "endSeconds": 200.415,
+      "text": "and that can inflate tail latencies."
+    },
+    {
+      "startSeconds": 201.48,
+      "endSeconds": 202.6,
+      "text": "And you also,"
+    },
+    {
+      "startSeconds": 203.32,
+      "endSeconds": 206.92,
+      "text": "wonder—well, you've talked about scaling to multiple CPUs. How are you gonna do it?"
+    },
+    {
+      "startSeconds": 206.92,
+      "endSeconds": 208.2,
+      "text": "Well, with this architecture,"
+    },
+    {
+      "startSeconds": 208.2,
+      "endSeconds": 211.64,
+      "text": "the only thing you can do is replicate it and run multiple processes,"
+    },
+    {
+      "startSeconds": 212.04,
+      "endSeconds": 215.16,
+      "text": "but that will complicate the caching story."
+    },
+    {
+      "startSeconds": 215.16,
+      "endSeconds": 216.68,
+      "text": "Like, you're not sharing a cache anymore."
+    },
+    {
+      "startSeconds": 216.975,
+      "endSeconds": 219.855,
+      "text": "And if a publisher and a subscriber land on different relays,"
+    },
+    {
+      "startSeconds": 219.855,
+      "endSeconds": 223.215,
+      "text": "now you have latency to talk between them, and there's sort of a management problem."
+    },
+    {
+      "startSeconds": 223.215,
+      "endSeconds": 225.855,
+      "text": "So this is the beginning of the story, but it's not the end."
+    },
+    {
+      "startSeconds": 227.135,
+      "endSeconds": 228.175,
+      "text": "The next design,"
+    },
+    {
+      "startSeconds": 228.415,
+      "endSeconds": 231.295,
+      "text": "that we looked at, we call it the relay thread."
+    },
+    {
+      "startSeconds": 231.295,
+      "endSeconds": 235.43,
+      "text": "So to the box, we've added these dashed lines that represent thread boundaries."
+    },
+    {
+      "startSeconds": 235.43,
+      "endSeconds": 237.91,
+      "text": "So all of the I/O and QUIC"
+    },
+    {
+      "startSeconds": 238.15,
+      "endSeconds": 242.23,
+      "text": "connections are being managed inside those I/O threads and,"
+    },
+    {
+      "startSeconds": 242.55,
+      "endSeconds": 245.11,
+      "text": "all of the relay state is handled in its own thread,"
+    },
+    {
+      "startSeconds": 245.11,
+      "endSeconds": 250.025,
+      "text": "and work is passed between these threads using lock-free message queues."
+    },
+    {
+      "startSeconds": 250.265,
+      "endSeconds": 253.065,
+      "text": "So when an object comes in at the publisher,"
+    },
+    {
+      "startSeconds": 253.065,
+      "endSeconds": 254.985,
+      "text": "it will just hand that off to the relay thread."
+    },
+    {
+      "startSeconds": 255.865,
+      "endSeconds": 258.425,
+      "text": "The relay thread will iterate down the list of"
+    },
+    {
+      "startSeconds": 258.825,
+      "endSeconds": 259.945,
+      "text": "subscribers that there are."
+    },
+    {
+      "startSeconds": 260.01,
+      "endSeconds": 263.61,
+      "text": "But for every subscriber, for every object, it has to make a cross-thread"
+    },
+    {
+      "startSeconds": 264.97,
+      "endSeconds": 267.69,
+      "text": "call in order to get that to go out. So,"
+    },
+    {
+      "startSeconds": 268.01,
+      "endSeconds": 270.09,
+      "text": "it does allow scaling to multiple cores,"
+    },
+    {
+      "startSeconds": 270.09,
+      "endSeconds": 272.49,
+      "text": "but it also has some drawbacks in this design."
+    },
+    {
+      "startSeconds": 273.585,
+      "endSeconds": 277.265,
+      "text": "Some of you may be asking why do you have a relay thread at all and not just,"
+    },
+    {
+      "startSeconds": 277.825,
+      "endSeconds": 279.905,
+      "text": "do that with synchronized global state."
+    },
+    {
+      "startSeconds": 279.985,
+      "endSeconds": 282.705,
+      "text": "Some global state comes in via control events"
+    },
+    {
+      "startSeconds": 282.705,
+      "endSeconds": 284.705,
+      "text": "and some of it's on the data plane like caching,"
+    },
+    {
+      "startSeconds": 284.705,
+      "endSeconds": 289.87,
+      "text": "but both of those would necessitate a lock on that hot fan-out path because"
+    },
+    {
+      "startSeconds": 289.87,
+      "endSeconds": 292.99,
+      "text": "subscribers could be subscribing or unsubscribing during the fan-out."
+    },
+    {
+      "startSeconds": 293.07,
+      "endSeconds": 295.55,
+      "text": "And Gemini cat, even though it has five paws,"
+    },
+    {
+      "startSeconds": 295.55,
+      "endSeconds": 297.39,
+      "text": "does not want you to have any locks in the data path."
+    },
+    {
+      "startSeconds": 299.432,
+      "endSeconds": 302.392,
+      "text": "So back to—this was the relay thread, and what we have done,"
+    },
+    {
+      "startSeconds": 302.392,
+      "endSeconds": 305.352,
+      "text": "we've evolved from the relay thread to what we call Local Forwarders."
+    },
+    {
+      "startSeconds": 305.512,
+      "endSeconds": 306.072,
+      "text": "So,"
+    },
+    {
+      "startSeconds": 306.472,
+      "endSeconds": 308.232,
+      "text": "the design is somewhat more complex,"
+    },
+    {
+      "startSeconds": 308.232,
+      "endSeconds": 312.152,
+      "text": "but the way it works is that every thread has sort of like a mini relay."
+    },
+    {
+      "startSeconds": 312.477,
+      "endSeconds": 315.117,
+      "text": "It knows about the subscribers that,"
+    },
+    {
+      "startSeconds": 315.437,
+      "endSeconds": 317.357,
+      "text": "have QUIC connections in that thread."
+    },
+    {
+      "startSeconds": 317.517,
+      "endSeconds": 319.837,
+      "text": "So if an object comes in, hits the publisher,"
+    },
+    {
+      "startSeconds": 319.837,
+      "endSeconds": 322.797,
+      "text": "it will go to the forwarder in that thread and then it will immediately"
+    },
+    {
+      "startSeconds": 322.797,
+      "endSeconds": 325.837,
+      "text": "fan out to any subscribers that also happen to be in that thread."
+    },
+    {
+      "startSeconds": 326.742,
+      "endSeconds": 330.422,
+      "text": "And then while it's iterating that subscriber list, it also treats,"
+    },
+    {
+      "startSeconds": 330.822,
+      "endSeconds": 335.062,
+      "text": "the forwarders that belong in other I/O threads and also the cache"
+    },
+    {
+      "startSeconds": 335.062,
+      "endSeconds": 338.582,
+      "text": "as additional subscribers, but those ones cross thread boundaries."
+    },
+    {
+      "startSeconds": 338.947,
+      "endSeconds": 343.507,
+      "text": "But this reduces the overhead from one object per subscriber per—"
+    },
+    {
+      "startSeconds": 343.747,
+      "endSeconds": 347.827,
+      "text": "one cross-thread per subscriber per object to just once per thread."
+    },
+    {
+      "startSeconds": 347.907,
+      "endSeconds": 350.307,
+      "text": "So if you had 1,000 subscribers and 20 threads,"
+    },
+    {
+      "startSeconds": 350.307,
+      "endSeconds": 353.107,
+      "text": "you went from making 1,000 cross-thread calls to 20."
+    },
+    {
+      "startSeconds": 356.342,
+      "endSeconds": 360.102,
+      "text": "So, we took these designs together and we did"
+    },
+    {
+      "startSeconds": 360.102,
+      "endSeconds": 363.142,
+      "text": "some evaluation to see like how do they perform."
+    },
+    {
+      "startSeconds": 364.262,
+      "endSeconds": 365.862,
+      "text": "The setup we have,"
+    },
+    {
+      "startSeconds": 366.657,
+      "endSeconds": 370.817,
+      "text": "since I'm now a small business owner, I had to go to AWS and they only"
+    },
+    {
+      "startSeconds": 370.817,
+      "endSeconds": 373.377,
+      "text": "would—since I had a new account, they would only give me two boxes."
+    },
+    {
+      "startSeconds": 374.097,
+      "endSeconds": 375.617,
+      "text": "So we did it with,"
+    },
+    {
+      "startSeconds": 376.657,
+      "endSeconds": 381.742,
+      "text": "They gave us two boxes that each have 48 virtual cores and a 150-gigabit NIC."
+    },
+    {
+      "startSeconds": 382.062,
+      "endSeconds": 384.222,
+      "text": "It turned out that when we went to measure the scalability,"
+    },
+    {
+      "startSeconds": 384.222,
+      "endSeconds": 387.422,
+      "text": "the hardest part was getting a system that had a network high enough to go."
+    },
+    {
+      "startSeconds": 387.422,
+      "endSeconds": 391.982,
+      "text": "Most places want to give you a 10-gigabit governor or 50— 25-gigabit governor."
+    },
+    {
+      "startSeconds": 392.222,
+      "endSeconds": 393.502,
+      "text": "So we have this setup."
+    },
+    {
+      "startSeconds": 394.007,
+      "endSeconds": 398.727,
+      "text": "And on one machine you have the publisher and the relay, and then on another machine"
+    },
+    {
+      "startSeconds": 398.727,
+      "endSeconds": 403.447,
+      "text": "we have a simulator client that simulates N different subscribers to the same track."
+    },
+    {
+      "startSeconds": 405.367,
+      "endSeconds": 410.282,
+      "text": "And that program has a few different inputs you can control like the size"
+    },
+    {
+      "startSeconds": 410.282,
+      "endSeconds": 415.242,
+      "text": "and shape of the track, like how big are the GOPs, how many objects per second,"
+    },
+    {
+      "startSeconds": 415.242,
+      "endSeconds": 417.562,
+      "text": "how big is the I-frame, the P-frames, et cetera."
+    },
+    {
+      "startSeconds": 417.562,
+      "endSeconds": 419.482,
+      "text": "You can control the subscriber count,"
+    },
+    {
+      "startSeconds": 419.562,
+      "endSeconds": 422.682,
+      "text": "some delivery timeout, other characteristics of it."
+    },
+    {
+      "startSeconds": 423.857,
+      "endSeconds": 428.817,
+      "text": "And then while it's running, what do we measure? So, the relay produces,"
+    },
+    {
+      "startSeconds": 429.297,
+      "endSeconds": 432.817,
+      "text": "many metrics. And so we run a script that scrapes the metrics once per second,"
+    },
+    {
+      "startSeconds": 433.297,
+      "endSeconds": 435.777,
+      "text": "and we collect over 80 different metrics."
+    },
+    {
+      "startSeconds": 435.777,
+      "endSeconds": 439.222,
+      "text": "This helps us understand things that happened during the run like were"
+    },
+    {
+      "startSeconds": 439.222,
+      "endSeconds": 441.782,
+      "text": "there QUIC retransmits because we're obviously not getting optimal"
+    },
+    {
+      "startSeconds": 441.782,
+      "endSeconds": 444.422,
+      "text": "performance if we're sending more QUIC packets for the same data."
+    },
+    {
+      "startSeconds": 445.222,
+      "endSeconds": 449.622,
+      "text": "And it also records host-level metrics like how much CPU is used and total egress."
+    },
+    {
+      "startSeconds": 450.977,
+      "endSeconds": 454.417,
+      "text": "And then finally, we measure end-to-end latency by having the publisher"
+    },
+    {
+      "startSeconds": 454.417,
+      "endSeconds": 456.977,
+      "text": "insert a property, which is a timestamp,"
+    },
+    {
+      "startSeconds": 456.977,
+      "endSeconds": 460.177,
+      "text": "and then that passes through the relay unmodified and the subscriber will"
+    },
+    {
+      "startSeconds": 460.177,
+      "endSeconds": 462.977,
+      "text": "subtract it from the current time to build a histogram of how"
+    },
+    {
+      "startSeconds": 462.977,
+      "endSeconds": 465.217,
+      "text": "long did it take these objects to pass through the system."
+    },
+    {
+      "startSeconds": 465.732,
+      "endSeconds": 470.052,
+      "text": "And all of these tools are available in the OpenMOQ, MOQX,"
+    },
+    {
+      "startSeconds": 470.052,
+      "endSeconds": 471.492,
+      "text": "and moxygen relays—"
+    },
+    {
+      "startSeconds": 471.572,
+      "endSeconds": 473.092,
+      "text": "repos. So you can,"
+    },
+    {
+      "startSeconds": 474.052,
+      "endSeconds": 476.932,
+      "text": "pull them on your own, but a shout-out to the earlier talk."
+    },
+    {
+      "startSeconds": 477.092,
+      "endSeconds": 478.852,
+      "text": "If you wanna actually reproduce these results,"
+    },
+    {
+      "startSeconds": 478.852,
+      "endSeconds": 480.132,
+      "text": "there is the one trick I need to give you."
+    },
+    {
+      "startSeconds": 482.977,
+      "endSeconds": 485.137,
+      "text": "Cool. So these are the results that we got"
+    },
+    {
+      "startSeconds": 485.377,
+      "endSeconds": 488.417,
+      "text": "when we were comparing Local Forwarders versus the relay thread."
+    },
+    {
+      "startSeconds": 488.417,
+      "endSeconds": 491.857,
+      "text": "So the track shape that we're using here is a 4-megabit-per-second track,"
+    },
+    {
+      "startSeconds": 491.857,
+      "endSeconds": 496.417,
+      "text": "30 frames per second and 2-second GOPs, and a 500-millisecond delivery timeout."
+    },
+    {
+      "startSeconds": 497.262,
+      "endSeconds": 501.822,
+      "text": "What we did is we held the number of subscribers per thread constant"
+    },
+    {
+      "startSeconds": 501.982,
+      "endSeconds": 504.222,
+      "text": "and then scaled up both the number of subscribers"
+    },
+    {
+      "startSeconds": 504.222,
+      "endSeconds": 506.062,
+      "text": "and the number of threads simultaneously."
+    },
+    {
+      "startSeconds": 506.062,
+      "endSeconds": 507.502,
+      "text": "So we have 225"
+    },
+    {
+      "startSeconds": 507.502,
+      "endSeconds": 509.582,
+      "text": "subscribers at one thread, and we have two threads,"
+    },
+    {
+      "startSeconds": 509.582,
+      "endSeconds": 513.277,
+      "text": "450, and so on up to almost 11,000 subscribers."
+    },
+    {
+      "startSeconds": 514.237,
+      "endSeconds": 515.917,
+      "text": "And what we found with,"
+    },
+    {
+      "startSeconds": 516.797,
+      "endSeconds": 520.077,
+      "text": "Local Forwarders is approximately 15 to 20% cheaper"
+    },
+    {
+      "startSeconds": 520.397,
+      "endSeconds": 522.797,
+      "text": "at the low to moderate, loads."
+    },
+    {
+      "startSeconds": 523.037,
+      "endSeconds": 525.757,
+      "text": "As load became closer to the saturation point on the box,"
+    },
+    {
+      "startSeconds": 525.757,
+      "endSeconds": 527.402,
+      "text": "the advantage kind of shrank a little bit."
+    },
+    {
+      "startSeconds": 527.402,
+      "endSeconds": 529.642,
+      "text": "We also see lower latency from this design."
+    },
+    {
+      "startSeconds": 529.642,
+      "endSeconds": 531.562,
+      "text": "So this was really validating in terms of what we"
+    },
+    {
+      "startSeconds": 531.562,
+      "endSeconds": 533.562,
+      "text": "thought would be true when we drew it out on paper."
+    },
+    {
+      "startSeconds": 535.082,
+      "endSeconds": 538.762,
+      "text": "But I think you'll also notice that we get really great linear scaling up to,"
+    },
+    {
+      "startSeconds": 539.082,
+      "endSeconds": 542.407,
+      "text": "in the picture about four threads where like the amount of CPU each thread"
+    },
+    {
+      "startSeconds": 542.407,
+      "endSeconds": 546.727,
+      "text": "is using is relatively constant, but then it starts climbing and that's not great."
+    },
+    {
+      "startSeconds": 546.727,
+      "endSeconds": 548.727,
+      "text": "And we're gonna talk about that in a little bit."
+    },
+    {
+      "startSeconds": 551.847,
+      "endSeconds": 554.407,
+      "text": "But before we do that, while we had this whole performance setup,"
+    },
+    {
+      "startSeconds": 554.422,
+      "endSeconds": 556.182,
+      "text": "we turned the knob up to 11 and said, okay,"
+    },
+    {
+      "startSeconds": 556.182,
+      "endSeconds": 559.302,
+      "text": "what can MOQX do in terms of throughput pushing it out?"
+    },
+    {
+      "startSeconds": 559.302,
+      "endSeconds": 560.742,
+      "text": "And we tested three different"
+    },
+    {
+      "startSeconds": 561.062,
+      "endSeconds": 565.142,
+      "text": "profiles. We have this Ultra HD profile with 16-megabit tracks,"
+    },
+    {
+      "startSeconds": 565.142,
+      "endSeconds": 568.342,
+      "text": "the 4-megabit track that I talked about, and a 1-megabit track."
+    },
+    {
+      "startSeconds": 568.547,
+      "endSeconds": 570.707,
+      "text": "We also ran both QUIC stacks,"
+    },
+    {
+      "startSeconds": 571.747,
+      "endSeconds": 575.347,
+      "text": "both mvfst and picoquic through those profiles and measured what was"
+    },
+    {
+      "startSeconds": 575.347,
+      "endSeconds": 577.507,
+      "text": "the maximum number of subscribers we could get through"
+    },
+    {
+      "startSeconds": 577.507,
+      "endSeconds": 580.947,
+      "text": "the relay before it breached 80% average CPU across the box."
+    },
+    {
+      "startSeconds": 582.282,
+      "endSeconds": 584.042,
+      "text": "A couple of interesting things that we found."
+    },
+    {
+      "startSeconds": 584.042,
+      "endSeconds": 589.242,
+      "text": "One is that mvfst is a faster QUIC stack for these really fat tracks delivering"
+    },
+    {
+      "startSeconds": 589.722,
+      "endSeconds": 591.962,
+      "text": "high-definition video,"
+    },
+    {
+      "startSeconds": 591.962,
+      "endSeconds": 595.482,
+      "text": "whereas picoquic was much better at handling lots of subscribers and smaller"
+    },
+    {
+      "startSeconds": 596.042,
+      "endSeconds": 596.762,
+      "text": "smaller tracks."
+    },
+    {
+      "startSeconds": 596.817,
+      "endSeconds": 600.017,
+      "text": "So that kind of validates MOQX's approach of having more than one QUIC stack,"
+    },
+    {
+      "startSeconds": 600.017,
+      "endSeconds": 602.017,
+      "text": "is that you may have different applications and you"
+    },
+    {
+      "startSeconds": 602.017,
+      "endSeconds": 604.417,
+      "text": "can choose which stack best suits your needs."
+    },
+    {
+      "startSeconds": 605.755,
+      "endSeconds": 607.595,
+      "text": "In terms of the results we got here,"
+    },
+    {
+      "startSeconds": 607.595,
+      "endSeconds": 611.675,
+      "text": "the other thing that's interesting is that since we only had the one client machine,"
+    },
+    {
+      "startSeconds": 611.675,
+      "endSeconds": 616.155,
+      "text": "that became the bottleneck both in the UHD mvfst and in the picoquic"
+    },
+    {
+      "startSeconds": 616.555,
+      "endSeconds": 618.6,
+      "text": "1-megabit track cases."
+    },
+    {
+      "startSeconds": 618.6,
+      "endSeconds": 622.2,
+      "text": "We couldn't drive the relay to 80% without our box falling over."
+    },
+    {
+      "startSeconds": 622.76,
+      "endSeconds": 627.56,
+      "text": "So you have to sort of, project those numbers out. So we got 68 gigabits per second,"
+    },
+    {
+      "startSeconds": 628.52,
+      "endSeconds": 631.8,
+      "text": "as max throughput, but I think the mvfst profile would push higher,"
+    },
+    {
+      "startSeconds": 631.8,
+      "endSeconds": 633.16,
+      "text": "closer to 75 or 80."
+    },
+    {
+      "startSeconds": 633.445,
+      "endSeconds": 637.765,
+      "text": "And similarly, picoquic's 1-megabit should go closer to, like, 22,000,"
+    },
+    {
+      "startSeconds": 637.765,
+      "endSeconds": 639.525,
+      "text": "22,500 subscribers."
+    },
+    {
+      "startSeconds": 642.005,
+      "endSeconds": 644.645,
+      "text": "But that's another thing that I think may be surprising some people"
+    },
+    {
+      "startSeconds": 644.645,
+      "endSeconds": 648.165,
+      "text": "is that per-object and per-subscriber costs seem to dominate"
+    },
+    {
+      "startSeconds": 648.71,
+      "endSeconds": 651.75,
+      "text": "the profile compared to per-byte costs."
+    },
+    {
+      "startSeconds": 651.75,
+      "endSeconds": 654.63,
+      "text": "So it's much cheaper to—you could more cheaply"
+    },
+    {
+      "startSeconds": 654.63,
+      "endSeconds": 656.95,
+      "text": "serve fatter tracks than you can skinnier tracks."
+    },
+    {
+      "startSeconds": 658.71,
+      "endSeconds": 662.79,
+      "text": "So, what are some things that we learned along the way building the system?"
+    },
+    {
+      "startSeconds": 663.365,
+      "endSeconds": 665.445,
+      "text": "I'm gonna come back to that nonlinear scaling."
+    },
+    {
+      "startSeconds": 665.845,
+      "endSeconds": 669.525,
+      "text": "That was really surprising at first and we spent a lot of time digging into it."
+    },
+    {
+      "startSeconds": 669.925,
+      "endSeconds": 672.085,
+      "text": "And this is the core crux of what we found."
+    },
+    {
+      "startSeconds": 672.085,
+      "endSeconds": 676.645,
+      "text": "So if you just take one thread and you try to drive it to the max,"
+    },
+    {
+      "startSeconds": 676.645,
+      "endSeconds": 678.005,
+      "text": "you'll see it doing great."
+    },
+    {
+      "startSeconds": 678.005,
+      "endSeconds": 681.87,
+      "text": "And then as you add more, it it was not performing as well."
+    },
+    {
+      "startSeconds": 681.87,
+      "endSeconds": 683.31,
+      "text": "And we're asking why is this?"
+    },
+    {
+      "startSeconds": 683.31,
+      "endSeconds": 687.23,
+      "text": "And we measure and we see the same number of CPU instructions is actually executed"
+    },
+    {
+      "startSeconds": 687.71,
+      "endSeconds": 690.27,
+      "text": "regardless of how many different threads are doing that work."
+    },
+    {
+      "startSeconds": 690.83,
+      "endSeconds": 692.59,
+      "text": "And then when you look at CPU cache misses,"
+    },
+    {
+      "startSeconds": 692.59,
+      "endSeconds": 694.43,
+      "text": "they're also the same number of cache misses happening."
+    },
+    {
+      "startSeconds": 694.625,
+      "endSeconds": 699.265,
+      "text": "But what is happening is that there are more cycles spent for every cache miss."
+    },
+    {
+      "startSeconds": 699.505,
+      "endSeconds": 701.265,
+      "text": "So what's happened is the working set,"
+    },
+    {
+      "startSeconds": 701.265,
+      "endSeconds": 705.585,
+      "text": "as you grow the number of subscribers on the relay past, I don't know, in the, like,"
+    },
+    {
+      "startSeconds": 705.745,
+      "endSeconds": 710.82,
+      "text": "1,500 to 2,000 range, you started to exceed the cache size for L3,"
+    },
+    {
+      "startSeconds": 710.82,
+      "endSeconds": 713.54,
+      "text": "and now you're going to RAM more and more often to pull the state you"
+    },
+    {
+      "startSeconds": 713.54,
+      "endSeconds": 715.94,
+      "text": "need to push this out and you're wasting those cycles"
+    },
+    {
+      "startSeconds": 715.94,
+      "endSeconds": 718.34,
+      "text": "waiting for your memory latency to fill them."
+    },
+    {
+      "startSeconds": 718.9,
+      "endSeconds": 723.86,
+      "text": "So that was definitely like the most interesting finding that we came up with,"
+    },
+    {
+      "startSeconds": 723.86,
+      "endSeconds": 727.925,
+      "text": "and it's gonna be a barrier, I think, for any MoQ relay that's trying to scale."
+    },
+    {
+      "startSeconds": 730.085,
+      "endSeconds": 732.885,
+      "text": "Another surprise that we found along the way is that sometimes"
+    },
+    {
+      "startSeconds": 732.885,
+      "endSeconds": 735.685,
+      "text": "it's actually faster to make copies of things than to not."
+    },
+    {
+      "startSeconds": 735.685,
+      "endSeconds": 737.445,
+      "text": "And so when you think about the MoQ problem,"
+    },
+    {
+      "startSeconds": 737.69,
+      "endSeconds": 740.65,
+      "text": "we have one payload that's going to every subscriber."
+    },
+    {
+      "startSeconds": 740.65,
+      "endSeconds": 742.33,
+      "text": "And so you would think in software,"
+    },
+    {
+      "startSeconds": 742.33,
+      "endSeconds": 744.89,
+      "text": "it makes the most sense that like every single subscriber is gonna"
+    },
+    {
+      "startSeconds": 744.89,
+      "endSeconds": 747.85,
+      "text": "have a pointer back to that same buffer and they're gonna refcount it."
+    },
+    {
+      "startSeconds": 748.09,
+      "endSeconds": 749.61,
+      "text": "Well, it turns out that"
+    },
+    {
+      "startSeconds": 750.105,
+      "endSeconds": 753.465,
+      "text": "when you do that, then as those subscribers finish sending,"
+    },
+    {
+      "startSeconds": 753.465,
+      "endSeconds": 755.465,
+      "text": "they all have to decrement their copy of the refcount."
+    },
+    {
+      "startSeconds": 755.465,
+      "endSeconds": 758.505,
+      "text": "And when you have a single global copy of that payload,"
+    },
+    {
+      "startSeconds": 759.705,
+      "endSeconds": 761.865,
+      "text": "the traffic that's invalidating that particular"
+    },
+    {
+      "startSeconds": 761.865,
+      "endSeconds": 764.265,
+      "text": "cache line slows everything else down."
+    },
+    {
+      "startSeconds": 764.345,
+      "endSeconds": 766.43,
+      "text": "So what we ended up doing is we actually make a copy"
+    },
+    {
+      "startSeconds": 766.43,
+      "endSeconds": 768.75,
+      "text": "of the payload whenever it makes a thread hop."
+    },
+    {
+      "startSeconds": 768.75,
+      "endSeconds": 771.47,
+      "text": "So when the publisher thread goes to each subscriber thread,"
+    },
+    {
+      "startSeconds": 771.47,
+      "endSeconds": 773.31,
+      "text": "we'll make one copy of that payload."
+    },
+    {
+      "startSeconds": 773.31,
+      "endSeconds": 776.83,
+      "text": "And then all those subscribers to that thread will share their own copy,"
+    },
+    {
+      "startSeconds": 776.83,
+      "endSeconds": 779.71,
+      "text": "but they also essentially own that cache line."
+    },
+    {
+      "startSeconds": 783.125,
+      "endSeconds": 786.565,
+      "text": "One other thing we found is that the Local Forwarder design increased complexity."
+    },
+    {
+      "startSeconds": 786.565,
+      "endSeconds": 788.725,
+      "text": "Maybe I won't go into all the specific details,"
+    },
+    {
+      "startSeconds": 788.725,
+      "endSeconds": 791.205,
+      "text": "but there's things like setup ordering races."
+    },
+    {
+      "startSeconds": 791.365,
+      "endSeconds": 794.965,
+      "text": "The state has sort of become distributed. It's like a distributed systems problem."
+    },
+    {
+      "startSeconds": 795.59,
+      "endSeconds": 799.03,
+      "text": "We also ran into, you know, various problems around like"
+    },
+    {
+      "startSeconds": 799.35,
+      "endSeconds": 802.07,
+      "text": "who... Now there's multiple copies of forwarders, who's the owner,"
+    },
+    {
+      "startSeconds": 802.07,
+      "endSeconds": 805.19,
+      "text": "and also issues around like making sure that the destructor"
+    },
+    {
+      "startSeconds": 805.19,
+      "endSeconds": 807.43,
+      "text": "of a particular object runs in the correct thread."
+    },
+    {
+      "startSeconds": 810.405,
+      "endSeconds": 811.525,
+      "text": "In terms of conclusion,"
+    },
+    {
+      "startSeconds": 811.525,
+      "endSeconds": 814.005,
+      "text": "I just wanna say that I think we're pretty happy with the scalability"
+    },
+    {
+      "startSeconds": 814.005,
+      "endSeconds": 817.285,
+      "text": "of the Local Forwarder architecture and the results we've achieved so far."
+    },
+    {
+      "startSeconds": 818.725,
+      "endSeconds": 820.165,
+      "text": "In terms of future work,"
+    },
+    {
+      "startSeconds": 820.165,
+      "endSeconds": 823.045,
+      "text": "what things we're still going to do to make it go even faster."
+    },
+    {
+      "startSeconds": 823.045,
+      "endSeconds": 824.965,
+      "text": "One is sort of the traditional performance work."
+    },
+    {
+      "startSeconds": 825.34,
+      "endSeconds": 828.06,
+      "text": "That's because mostly we've concentrated on architecture and not"
+    },
+    {
+      "startSeconds": 829.02,
+      "endSeconds": 831.5,
+      "text": "really optimizing line by line everything that it does."
+    },
+    {
+      "startSeconds": 831.5,
+      "endSeconds": 834.86,
+      "text": "So we think that those numbers that we showed you earlier can actually go higher."
+    },
+    {
+      "startSeconds": 835.34,
+      "endSeconds": 839.165,
+      "text": "Also, as I mentioned, reducing the working set size, we think that that is"
+    },
+    {
+      "startSeconds": 839.165,
+      "endSeconds": 843.005,
+      "text": "going to unlock more scaling, making things smaller will make things faster."
+    },
+    {
+      "startSeconds": 843.245,
+      "endSeconds": 847.405,
+      "text": "And then there's a number of techniques, involved in the QUIC egress path. Like,"
+    },
+    {
+      "startSeconds": 847.805,
+      "endSeconds": 850.525,
+      "text": "we do support GSO offload and sendmmsg,"
+    },
+    {
+      "startSeconds": 850.76,
+      "endSeconds": 854.2,
+      "text": "but we don't yet support things like zero-copy, AF_XDP,"
+    },
+    {
+      "startSeconds": 854.2,
+      "endSeconds": 858.76,
+      "text": "and io_uring, which all also offer the promise of reducing or improving"
+    },
+    {
+      "startSeconds": 859.0,
+      "endSeconds": 860.28,
+      "text": "throughput even more."
+    },
+    {
+      "startSeconds": 861.0,
+      "endSeconds": 863.08,
+      "text": "So, thanks everybody for listening."
+    },
+    {
+      "startSeconds": 863.24,
+      "endSeconds": 865.72,
+      "text": "Thanks very much to OpenMOQ, to the OpenMOQ relay devs team,"
+    },
+    {
+      "startSeconds": 866.005,
+      "endSeconds": 868.005,
+      "text": "to Meta for the open-source libraries."
+    },
+    {
+      "startSeconds": 868.005,
+      "endSeconds": 871.365,
+      "text": "We'd love to have folks contribute or check out the moqx repo,"
+    },
+    {
+      "startSeconds": 871.765,
+      "endSeconds": 875.2,
+      "text": "or see us at openmoq.org. And if folks have questions."
+    }
+  ]
+}

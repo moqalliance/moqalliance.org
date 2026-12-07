@@ -1,0 +1,1226 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction and background",
+      "summary": "Luke Curley reflects on DEMOQED’s origins and his path from HLS at Twitch and WebRTC at Discord to building open-source MoQ at moq.dev."
+    },
+    {
+      "startSeconds": 82.02,
+      "title": "Voice AI pipelines and asymmetric latency",
+      "summary": "He breaks down STT, LLM, TTS, and speech-to-speech pipelines, contrasting human-paced input that waits on full sentence context with faster-than-real-time TTS output."
+    },
+    {
+      "startSeconds": 287.22,
+      "title": "Internet hops, bufferbloat, and packet loss",
+      "summary": "Curley recaps multi-hop internet latency, bufferbloat spikes, and packet or application-level drops as the core problems MoQ is designed to manage."
+    },
+    {
+      "startSeconds": 366.3,
+      "title": "Why WebRTC struggles with voice AI",
+      "summary": "Because browser WebRTC prioritizes real-time conferencing and drops lost audio rather than retransmitting, it relies on humans saying “say that again?”—a poor fit for voice AI prompts and responses."
+    },
+    {
+      "startSeconds": 533.94,
+      "title": "MoQ for voice AI: backfill, frontfill, and interruptions",
+      "summary": "He shows how MoQ repairs lost STT audio via backfill, buffers ahead with frontfill TTS in RAM, handles mid-sentence interruptions by switching tracks, and ships in Pipecat."
+    },
+    {
+      "startSeconds": 711.78,
+      "title": "Why not WebSockets? Shedding backlog and CDN offload",
+      "summary": "Curley compares MoQ to WebSockets, highlighting QUIC stream cancellation (max-age = 5s) to shed stale backlogs and edge CDN relays to keep round-trip times low before closing with moq.dev and moq.pro."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 9.6,
+      "endSeconds": 13.52,
+      "text": "So I drew the short straw, and I have to talk about AI."
+    },
+    {
+      "startSeconds": 13.68,
+      "endSeconds": 14.72,
+      "text": "So you're welcome."
+    },
+    {
+      "startSeconds": 15.575,
+      "endSeconds": 18.615,
+      "text": "But yeah. I mean, first off, I wanna say thank you so much for coming."
+    },
+    {
+      "startSeconds": 18.615,
+      "endSeconds": 22.215,
+      "text": "This has been—like, I've been telling people this started as a joke."
+    },
+    {
+      "startSeconds": 22.615,
+      "endSeconds": 25.895,
+      "text": "Like, \"There's no Demuxed, let's do DEMOQED.\" And sure enough,"
+    },
+    {
+      "startSeconds": 25.895,
+      "endSeconds": 30.29,
+      "text": "it went from five years ago—it was me talking about MoQ on the stage at Demuxed"
+    },
+    {
+      "startSeconds": 30.29,
+      "endSeconds": 34.69,
+      "text": "solo, and now it's, you know, we have a whole crowd, which is quite amazing."
+    },
+    {
+      "startSeconds": 34.69,
+      "endSeconds": 36.29,
+      "text": "But I wanna talk about"
+    },
+    {
+      "startSeconds": 36.69,
+      "endSeconds": 39.01,
+      "text": "more ways we can use MoQ, more ways we can use it."
+    },
+    {
+      "startSeconds": 39.01,
+      "endSeconds": 42.37,
+      "text": "We already have a bunch of generic ways, but here's one more. This is voice AI."
+    },
+    {
+      "startSeconds": 42.945,
+      "endSeconds": 47.025,
+      "text": "So, yeah, I'm Luke, or kixelated. I was at Twitch for eight years"
+    },
+    {
+      "startSeconds": 47.665,
+      "endSeconds": 50.385,
+      "text": "doing mass HLS distribution."
+    },
+    {
+      "startSeconds": 50.385,
+      "endSeconds": 53.825,
+      "text": "That's where the idea for MoQ came from. We wanted to reduce latency,"
+    },
+    {
+      "startSeconds": 54.065,
+      "endSeconds": 56.865,
+      "text": "and we realized that HLS just hits a wall eventually."
+    },
+    {
+      "startSeconds": 57.58,
+      "endSeconds": 60.94,
+      "text": "I was at Discord for a bit working on WebRTC, and I just realized,"
+    },
+    {
+      "startSeconds": 60.94,
+      "endSeconds": 63.5,
+      "text": "like, I love Discord, but I hate WebRTC so much."
+    },
+    {
+      "startSeconds": 63.98,
+      "endSeconds": 67.34,
+      "text": "I'm doing open source full time now for moq.dev,"
+    },
+    {
+      "startSeconds": 67.34,
+      "endSeconds": 69.42,
+      "text": "just trying to get MoQ out there."
+    },
+    {
+      "startSeconds": 69.42,
+      "endSeconds": 71.1,
+      "text": "Like, I want you guys to steal the code,"
+    },
+    {
+      "startSeconds": 71.1,
+      "endSeconds": 73.595,
+      "text": "host it somewhere, and pretend like you made it."
+    },
+    {
+      "startSeconds": 74.875,
+      "endSeconds": 78.555,
+      "text": "And I'm just continuing the passion of finding any little project,"
+    },
+    {
+      "startSeconds": 78.555,
+      "endSeconds": 81.915,
+      "text": "anything that WebRTC claims to be good at and trying to shoot it down."
+    },
+    {
+      "startSeconds": 83.195,
+      "endSeconds": 86.235,
+      "text": "So I'm gonna talk about a few basics for voice AI."
+    },
+    {
+      "startSeconds": 86.89,
+      "endSeconds": 89.29,
+      "text": "We have just a basic voice pipeline."
+    },
+    {
+      "startSeconds": 90.17,
+      "endSeconds": 94.01,
+      "text": "So this is a traditional pipeline. You have speech-to-text."
+    },
+    {
+      "startSeconds": 94.01,
+      "endSeconds": 97.53,
+      "text": "The idea is that a person talks, robot listens,"
+    },
+    {
+      "startSeconds": 97.77,
+      "endSeconds": 102.49,
+      "text": "STT. We have LLMs, or as I like to call them, text-to-text."
+    },
+    {
+      "startSeconds": 102.545,
+      "endSeconds": 103.905,
+      "text": "They're transformers."
+    },
+    {
+      "startSeconds": 104.305,
+      "endSeconds": 108.545,
+      "text": "The idea is it can take text in, do a little bit of logic, spit something out."
+    },
+    {
+      "startSeconds": 109.825,
+      "endSeconds": 114.945,
+      "text": "And we also have text-to-speech. The robot wants to talk to us. So it takes text,"
+    },
+    {
+      "startSeconds": 116.25,
+      "endSeconds": 120.57,
+      "text": "does some spinning, figures out what a human sounds like, emulates our vocal cords."
+    },
+    {
+      "startSeconds": 121.61,
+      "endSeconds": 124.97,
+      "text": "And then finally, we have something kinda new, speech-to-speech."
+    },
+    {
+      "startSeconds": 125.53,
+      "endSeconds": 130.25,
+      "text": "This is really cool. The idea is let's just combine all those three into one"
+    },
+    {
+      "startSeconds": 130.575,
+      "endSeconds": 132.815,
+      "text": "to try and reduce latency. So"
+    },
+    {
+      "startSeconds": 133.375,
+      "endSeconds": 136.415,
+      "text": "I really, really, really just care about latency."
+    },
+    {
+      "startSeconds": 136.975,
+      "endSeconds": 140.015,
+      "text": "That's the whole thing. That's what we control with the network protocol."
+    },
+    {
+      "startSeconds": 140.015,
+      "endSeconds": 141.135,
+      "text": "That's what we're good at."
+    },
+    {
+      "startSeconds": 141.135,
+      "endSeconds": 142.895,
+      "text": "We're good at trying to figure out how we can"
+    },
+    {
+      "startSeconds": 142.895,
+      "endSeconds": 144.975,
+      "text": "reduce latency even when the network is terrible."
+    },
+    {
+      "startSeconds": 145.26,
+      "endSeconds": 146.86,
+      "text": "I'm not gonna talk about the models."
+    },
+    {
+      "startSeconds": 146.86,
+      "endSeconds": 149.5,
+      "text": "I'm not gonna talk about anything else I just mentioned."
+    },
+    {
+      "startSeconds": 149.5,
+      "endSeconds": 153.74,
+      "text": "I'm gonna be talking about how you send all this stuff over the internet."
+    },
+    {
+      "startSeconds": 154.86,
+      "endSeconds": 157.74,
+      "text": "So the first thing that's really interesting about voice AI,"
+    },
+    {
+      "startSeconds": 157.74,
+      "endSeconds": 160.38,
+      "text": "and I don't think people really give it enough thought or credit,"
+    },
+    {
+      "startSeconds": 161.075,
+      "endSeconds": 164.115,
+      "text": "is the way that latency works when it comes to context."
+    },
+    {
+      "startSeconds": 164.675,
+      "endSeconds": 168.835,
+      "text": "So when you're asking a question, you're prompting, you know, ChatGPT or something,"
+    },
+    {
+      "startSeconds": 169.075,
+      "endSeconds": 171.235,
+      "text": "you say, what is the capital of France?"
+    },
+    {
+      "startSeconds": 171.555,
+      "endSeconds": 174.435,
+      "text": "And you think in your head that it's real-time."
+    },
+    {
+      "startSeconds": 174.915,
+      "endSeconds": 175.875,
+      "text": "But in reality,"
+    },
+    {
+      "startSeconds": 176.89,
+      "endSeconds": 179.13,
+      "text": "the robot has to wait till the last sentence."
+    },
+    {
+      "startSeconds": 179.45,
+      "endSeconds": 182.01,
+      "text": "It can't do anything until the last word."
+    },
+    {
+      "startSeconds": 182.01,
+      "endSeconds": 184.81,
+      "text": "It can't do anything until it hears the word France."
+    },
+    {
+      "startSeconds": 185.45,
+      "endSeconds": 188.41,
+      "text": "So it is blocked on us. We are the bottleneck."
+    },
+    {
+      "startSeconds": 189.435,
+      "endSeconds": 193.915,
+      "text": "And even if there's network problems earlier in the stack, it doesn't matter."
+    },
+    {
+      "startSeconds": 193.915,
+      "endSeconds": 196.475,
+      "text": "It has to wait until the word France comes out."
+    },
+    {
+      "startSeconds": 197.995,
+      "endSeconds": 201.275,
+      "text": "What's interesting though, voice AI can generate faster than real-time."
+    },
+    {
+      "startSeconds": 201.275,
+      "endSeconds": 203.515,
+      "text": "So it's blocked on us at real-time,"
+    },
+    {
+      "startSeconds": 204.12,
+      "endSeconds": 207.8,
+      "text": "but text-to-speech can be much faster than that."
+    },
+    {
+      "startSeconds": 207.8,
+      "endSeconds": 210.28,
+      "text": "It can generate hours of audio,"
+    },
+    {
+      "startSeconds": 211.08,
+      "endSeconds": 212.6,
+      "text": "you know, in a few seconds."
+    },
+    {
+      "startSeconds": 212.68,
+      "endSeconds": 215.48,
+      "text": "And that's also really interesting. That's something that..."
+    },
+    {
+      "startSeconds": 215.72,
+      "endSeconds": 217.915,
+      "text": "Again, we don't really think this way."
+    },
+    {
+      "startSeconds": 217.915,
+      "endSeconds": 221.835,
+      "text": "We're used to WebRTC being for humans, but"
+    },
+    {
+      "startSeconds": 222.475,
+      "endSeconds": 226.795,
+      "text": "AI can, you know, generate way faster than a human can ever do."
+    },
+    {
+      "startSeconds": 227.115,
+      "endSeconds": 230.875,
+      "text": "So we have this interesting little dilemma where every step of the process has"
+    },
+    {
+      "startSeconds": 231.07,
+      "endSeconds": 233.79,
+      "text": "a different type and a different amount of latency."
+    },
+    {
+      "startSeconds": 234.27,
+      "endSeconds": 236.11,
+      "text": "So when I'm talking to the robot,"
+    },
+    {
+      "startSeconds": 236.59,
+      "endSeconds": 240.19,
+      "text": "it's limited based on how quickly I can talk, and it really needs context."
+    },
+    {
+      "startSeconds": 240.19,
+      "endSeconds": 242.03,
+      "text": "It needs to know, you know, like,"
+    },
+    {
+      "startSeconds": 242.03,
+      "endSeconds": 244.11,
+      "text": "when I'm done with my sentence is the easiest way of saying."
+    },
+    {
+      "startSeconds": 245.475,
+      "endSeconds": 248.755,
+      "text": "The LLM has amount of time it's gonna add latency,"
+    },
+    {
+      "startSeconds": 248.835,
+      "endSeconds": 252.195,
+      "text": "thinking about a good prompt. It doesn't wanna just, you know, blurt something out."
+    },
+    {
+      "startSeconds": 252.195,
+      "endSeconds": 255.635,
+      "text": "It wants to, you know, maybe run Fable and maybe sit there thinking for a while,"
+    },
+    {
+      "startSeconds": 255.715,
+      "endSeconds": 257.395,
+      "text": "trying to think what the right answer is."
+    },
+    {
+      "startSeconds": 257.715,
+      "endSeconds": 259.955,
+      "text": "And there's a quality versus latency trade-off there."
+    },
+    {
+      "startSeconds": 260.52,
+      "endSeconds": 263.24,
+      "text": "And then finally, when it generates the final answer,"
+    },
+    {
+      "startSeconds": 263.24,
+      "endSeconds": 266.76,
+      "text": "it can actually stream that faster than real-time in a lot of cases."
+    },
+    {
+      "startSeconds": 266.92,
+      "endSeconds": 270.68,
+      "text": "It's not gonna sit there and say, you know, speak at the same rate we speak."
+    },
+    {
+      "startSeconds": 270.92,
+      "endSeconds": 272.92,
+      "text": "It can generate audio at a different rate."
+    },
+    {
+      "startSeconds": 274.235,
+      "endSeconds": 277.755,
+      "text": "So I'll get into more of this later, but that's one thing that's, I think,"
+    },
+    {
+      "startSeconds": 277.755,
+      "endSeconds": 281.035,
+      "text": "really fascinating about voice AI is that all these different,"
+    },
+    {
+      "startSeconds": 281.035,
+      "endSeconds": 284.155,
+      "text": "you know, the different ways, the different transformers"
+    },
+    {
+      "startSeconds": 284.395,
+      "endSeconds": 286.555,
+      "text": "actually have completely different latency profiles."
+    },
+    {
+      "startSeconds": 288.3,
+      "endSeconds": 289.98,
+      "text": "And, of course, we have the internet."
+    },
+    {
+      "startSeconds": 290.7,
+      "endSeconds": 294.86,
+      "text": "This is just a little recap of what we're trying to do with MoQ in general is"
+    },
+    {
+      "startSeconds": 295.1,
+      "endSeconds": 297.98,
+      "text": "we have little hops either,"
+    },
+    {
+      "startSeconds": 298.38,
+      "endSeconds": 302.54,
+      "text": "we have, like, an amount of time it takes a packet to arrive to each host."
+    },
+    {
+      "startSeconds": 303.04,
+      "endSeconds": 306.72,
+      "text": "In this case, it could be an IP router. It could be a MoQ relay."
+    },
+    {
+      "startSeconds": 306.8,
+      "endSeconds": 310.4,
+      "text": "Doesn't matter. The robot is not gonna run in our bedroom."
+    },
+    {
+      "startSeconds": 310.72,
+      "endSeconds": 312.16,
+      "text": "It's gonna be further away."
+    },
+    {
+      "startSeconds": 312.64,
+      "endSeconds": 315.12,
+      "text": "So we have to deal with what happens when, you know,"
+    },
+    {
+      "startSeconds": 315.455,
+      "endSeconds": 318.895,
+      "text": "speed of light can only go so fast and the internet is a shared resource."
+    },
+    {
+      "startSeconds": 319.375,
+      "endSeconds": 321.615,
+      "text": "So as there's queuing,"
+    },
+    {
+      "startSeconds": 321.855,
+      "endSeconds": 323.935,
+      "text": "there's bufferbloat where all of a sudden one"
+    },
+    {
+      "startSeconds": 323.935,
+      "endSeconds": 325.935,
+      "text": "of these hops now has a really big number."
+    },
+    {
+      "startSeconds": 326.255,
+      "endSeconds": 329.215,
+      "text": "We need to plan what we do when number goes big."
+    },
+    {
+      "startSeconds": 329.59,
+      "endSeconds": 331.59,
+      "text": "That's the number one thing that MoQ does."
+    },
+    {
+      "startSeconds": 331.59,
+      "endSeconds": 335.19,
+      "text": "I don't care about all the other abstractions that we've been talking about today."
+    },
+    {
+      "startSeconds": 335.19,
+      "endSeconds": 339.51,
+      "text": "The number one point of MoQ is to figure out what happens when number"
+    },
+    {
+      "startSeconds": 339.51,
+      "endSeconds": 344.55,
+      "text": "goes red and latency starts increasing at one of these hops, any one of these hops."
+    },
+    {
+      "startSeconds": 345.715,
+      "endSeconds": 346.755,
+      "text": "Because eventually,"
+    },
+    {
+      "startSeconds": 347.235,
+      "endSeconds": 350.995,
+      "text": "you're gonna lose the data. It's gonna be queued for such a long amount of time."
+    },
+    {
+      "startSeconds": 350.995,
+      "endSeconds": 354.355,
+      "text": "It's either lost at the IP level. It's just packet loss."
+    },
+    {
+      "startSeconds": 354.515,
+      "endSeconds": 356.835,
+      "text": "Or it's lost at the application level."
+    },
+    {
+      "startSeconds": 356.835,
+      "endSeconds": 359.155,
+      "text": "We don't wanna wait for it anymore because it's taking too long."
+    },
+    {
+      "startSeconds": 360.1,
+      "endSeconds": 362.26,
+      "text": "And we wanna deliver the data in such a way"
+    },
+    {
+      "startSeconds": 362.26,
+      "endSeconds": 365.38,
+      "text": "that when either of those things happen, we have a plan."
+    },
+    {
+      "startSeconds": 367.46,
+      "endSeconds": 369.54,
+      "text": "So what is the plan for WebRTC?"
+    },
+    {
+      "startSeconds": 370.18,
+      "endSeconds": 373.38,
+      "text": "A.k.a., I like to call it Google Meet because WebRTC"
+    },
+    {
+      "startSeconds": 373.915,
+      "endSeconds": 377.435,
+      "text": "is a very sophisticated protocol built on, like,"
+    },
+    {
+      "startSeconds": 377.835,
+      "endSeconds": 379.915,
+      "text": "50 old, like, RFCs."
+    },
+    {
+      "startSeconds": 380.235,
+      "endSeconds": 381.515,
+      "text": "But for browser support,"
+    },
+    {
+      "startSeconds": 381.515,
+      "endSeconds": 384.475,
+      "text": "we're effectively just limited based on what Google implements."
+    },
+    {
+      "startSeconds": 385.115,
+      "endSeconds": 388.315,
+      "text": "So there's a lot of stuff that you can do in theory with WebRTC."
+    },
+    {
+      "startSeconds": 388.84,
+      "endSeconds": 391.32,
+      "text": "But in practice, if you need web support,"
+    },
+    {
+      "startSeconds": 391.32,
+      "endSeconds": 394.28,
+      "text": "it's whatever is actually in the implementation."
+    },
+    {
+      "startSeconds": 394.92,
+      "endSeconds": 398.6,
+      "text": "It is really good at conferences. It's really good for human latency,"
+    },
+    {
+      "startSeconds": 398.76,
+      "endSeconds": 400.04,
+      "text": "really good for real-time."
+    },
+    {
+      "startSeconds": 400.28,
+      "endSeconds": 403.4,
+      "text": "It is effectively a technology designed for a single product."
+    },
+    {
+      "startSeconds": 403.975,
+      "endSeconds": 406.535,
+      "text": "So if you're working, for example, at Discord,"
+    },
+    {
+      "startSeconds": 406.535,
+      "endSeconds": 409.415,
+      "text": "working on, you know, voice chat like I was,"
+    },
+    {
+      "startSeconds": 409.895,
+      "endSeconds": 412.855,
+      "text": "it's really hard to do as well as WebRTC,"
+    },
+    {
+      "startSeconds": 413.015,
+      "endSeconds": 414.855,
+      "text": "because, you know, it's been out there,"
+    },
+    {
+      "startSeconds": 414.855,
+      "endSeconds": 417.335,
+      "text": "A/B tested, the audio stuff it does is fantastic."
+    },
+    {
+      "startSeconds": 417.92,
+      "endSeconds": 420.56,
+      "text": "And you'd think it would be a good fit for voice AI,"
+    },
+    {
+      "startSeconds": 421.2,
+      "endSeconds": 424.4,
+      "text": "but because of the real time or else thing that's kind of baked"
+    },
+    {
+      "startSeconds": 424.4,
+      "endSeconds": 427.76,
+      "text": "into the protocol and baked into the implementation specifically,"
+    },
+    {
+      "startSeconds": 428.32,
+      "endSeconds": 432.24,
+      "text": "it actually is a pretty poor fit, I've realized. So"
+    },
+    {
+      "startSeconds": 433.065,
+      "endSeconds": 436.025,
+      "text": "one example is when I'm asking my prompt, like,"
+    },
+    {
+      "startSeconds": 436.025,
+      "endSeconds": 439.065,
+      "text": "\"What is the capital of France?\" Or \"What is le capital of France?\" Whatever."
+    },
+    {
+      "startSeconds": 441.225,
+      "endSeconds": 444.985,
+      "text": "The idea here is if there's packet loss with WebRTC,"
+    },
+    {
+      "startSeconds": 445.065,
+      "endSeconds": 449.27,
+      "text": "it will not retransmit audio. You cannot send an audio packet twice,"
+    },
+    {
+      "startSeconds": 449.59,
+      "endSeconds": 452.07,
+      "text": "at least if using the browser. Again, if you're using native clients,"
+    },
+    {
+      "startSeconds": 452.07,
+      "endSeconds": 454.63,
+      "text": "you can do whatever you want, but you're not using WebRTC at that point."
+    },
+    {
+      "startSeconds": 455.35,
+      "endSeconds": 459.03,
+      "text": "So if you lose a word, you just went through a tunnel or your Starlink satellite,"
+    },
+    {
+      "startSeconds": 459.03,
+      "endSeconds": 463.245,
+      "text": "you know, you switch satellites or whatever, it's now gone. You have half a prompt,"
+    },
+    {
+      "startSeconds": 463.565,
+      "endSeconds": 467.485,
+      "text": "and the AI has to try to figure out what is the what of France."
+    },
+    {
+      "startSeconds": 468.205,
+      "endSeconds": 471.965,
+      "text": "It can do that. It can certainly do that, but you kind of created a worse position."
+    },
+    {
+      "startSeconds": 473.21,
+      "endSeconds": 474.73,
+      "text": "Likewise for playback,"
+    },
+    {
+      "startSeconds": 475.05,
+      "endSeconds": 477.05,
+      "text": "when the text-to-speech, it sits there,"
+    },
+    {
+      "startSeconds": 477.05,
+      "endSeconds": 481.93,
+      "text": "you spend all your tokens on Fable or whatever, or Astra, who cares."
+    },
+    {
+      "startSeconds": 482.57,
+      "endSeconds": 484.49,
+      "text": "And then it generates something and you're listening"
+    },
+    {
+      "startSeconds": 484.49,
+      "endSeconds": 486.65,
+      "text": "and then there's a packet loss or a few packet loss."
+    },
+    {
+      "startSeconds": 486.755,
+      "endSeconds": 488.515,
+      "text": "You know, to be fair, it needs to be a burst,"
+    },
+    {
+      "startSeconds": 488.515,
+      "endSeconds": 491.955,
+      "text": "not a single pack—a single packet loss is not gonna be the end of the world,"
+    },
+    {
+      "startSeconds": 492.115,
+      "endSeconds": 495.955,
+      "text": "but a burst of loss, you're gonna lose the result for your prompt."
+    },
+    {
+      "startSeconds": 496.275,
+      "endSeconds": 498.835,
+      "text": "Hopefully, there's a way of playing it back or a text version."
+    },
+    {
+      "startSeconds": 501.17,
+      "endSeconds": 503.97,
+      "text": "The real problem is WebRTC is designed"
+    },
+    {
+      "startSeconds": 503.97,
+      "endSeconds": 506.77,
+      "text": "for humans to retransmit, I realized."
+    },
+    {
+      "startSeconds": 507.01,
+      "endSeconds": 508.13,
+      "text": "The idea is"
+    },
+    {
+      "startSeconds": 508.45,
+      "endSeconds": 511.73,
+      "text": "we don't want to hear old audio. That's just..."
+    },
+    {
+      "startSeconds": 511.73,
+      "endSeconds": 514.21,
+      "text": "You know, it's like an echo in this microphone why I'm not using it."
+    },
+    {
+      "startSeconds": 514.21,
+      "endSeconds": 516.13,
+      "text": "We really do not wanna hear old audio."
+    },
+    {
+      "startSeconds": 516.745,
+      "endSeconds": 519.785,
+      "text": "So our brains are better at filling in the gaps,"
+    },
+    {
+      "startSeconds": 519.785,
+      "endSeconds": 522.185,
+      "text": "and if we need something to be retransmitted,"
+    },
+    {
+      "startSeconds": 522.185,
+      "endSeconds": 527.305,
+      "text": "we ask it again. But this is a complete failure for AI for a few reasons."
+    },
+    {
+      "startSeconds": 527.865,
+      "endSeconds": 530.905,
+      "text": "You should never... If you're ever having a prompt with an AI and it says,"
+    },
+    {
+      "startSeconds": 530.905,
+      "endSeconds": 534.39,
+      "text": "like, say that again, like, it just... They have screwed up."
+    },
+    {
+      "startSeconds": 536.31,
+      "endSeconds": 538.23,
+      "text": "And this is one thing that we're trying to fix with,"
+    },
+    {
+      "startSeconds": 538.23,
+      "endSeconds": 541.35,
+      "text": "or I'm trying to fix with Media over QUIC, a.k.a. Chad."
+    },
+    {
+      "startSeconds": 542.15,
+      "endSeconds": 545.35,
+      "text": "You know the protocol. The idea is"
+    },
+    {
+      "startSeconds": 545.895,
+      "endSeconds": 548.695,
+      "text": "we really actually need the whole sentence."
+    },
+    {
+      "startSeconds": 548.935,
+      "endSeconds": 554.055,
+      "text": "Like, a voice AI might be able to figure out what capital France, for example."
+    },
+    {
+      "startSeconds": 554.215,
+      "endSeconds": 557.255,
+      "text": "It could probably figure out with some of the words missing what you mean."
+    },
+    {
+      "startSeconds": 557.79,
+      "endSeconds": 560.03,
+      "text": "But really, again, it's stuck waiting for France."
+    },
+    {
+      "startSeconds": 560.03,
+      "endSeconds": 563.15,
+      "text": "It's not gonna generate a response. It's like, what is the capital?"
+    },
+    {
+      "startSeconds": 563.15,
+      "endSeconds": 565.23,
+      "text": "It's not gonna start generating something."
+    },
+    {
+      "startSeconds": 565.23,
+      "endSeconds": 567.71,
+      "text": "It's gonna wait until it has enough context to actually"
+    },
+    {
+      "startSeconds": 568.03,
+      "endSeconds": 569.07,
+      "text": "utter something."
+    },
+    {
+      "startSeconds": 569.87,
+      "endSeconds": 574.385,
+      "text": "So if there's packet loss, like, let's say we lose the second sentence,"
+    },
+    {
+      "startSeconds": 574.705,
+      "endSeconds": 578.705,
+      "text": "or the second few words, we actually have time to retransmit."
+    },
+    {
+      "startSeconds": 579.025,
+      "endSeconds": 582.305,
+      "text": "We can go back and we can take all that data that was just lost,"
+    },
+    {
+      "startSeconds": 582.785,
+      "endSeconds": 586.545,
+      "text": "retransmit it, and we can pause any of the future data so we can repair it."
+    },
+    {
+      "startSeconds": 586.9,
+      "endSeconds": 591.14,
+      "text": "And we've done this without causing any impact to the user at all."
+    },
+    {
+      "startSeconds": 591.54,
+      "endSeconds": 595.38,
+      "text": "Because, again, the model needs the whole context."
+    },
+    {
+      "startSeconds": 596.74,
+      "endSeconds": 600.66,
+      "text": "And there's really no excuse. Like, people using WebRTC for voice AI..."
+    },
+    {
+      "startSeconds": 601.385,
+      "endSeconds": 602.905,
+      "text": "The idea here is, like,"
+    },
+    {
+      "startSeconds": 602.905,
+      "endSeconds": 606.745,
+      "text": "we may lose a second of audio and WebRTC won't retransmit it."
+    },
+    {
+      "startSeconds": 606.905,
+      "endSeconds": 608.825,
+      "text": "But really, like, it's tiny."
+    },
+    {
+      "startSeconds": 608.905,
+      "endSeconds": 613.625,
+      "text": "It's, you know, eight kilobytes. It's six packets. If we can send six packets again,"
+    },
+    {
+      "startSeconds": 614.22,
+      "endSeconds": 618.78,
+      "text": "we can avoid causing any latency impact to the user, which is crazy."
+    },
+    {
+      "startSeconds": 619.34,
+      "endSeconds": 621.1,
+      "text": "So it's built into the protocol."
+    },
+    {
+      "startSeconds": 622.94,
+      "endSeconds": 625.82,
+      "text": "Another thing we can do is we can frontfill text-to-speech."
+    },
+    {
+      "startSeconds": 625.82,
+      "endSeconds": 628.86,
+      "text": "The idea is that we can send the whole response or up to 60 seconds,"
+    },
+    {
+      "startSeconds": 629.715,
+      "endSeconds": 633.875,
+      "text": "and, we can just keep it in RAM. We can just sit there playing it back slowly."
+    },
+    {
+      "startSeconds": 633.875,
+      "endSeconds": 636.995,
+      "text": "So if you go through a tunnel, it doesn't matter. WebRTC"
+    },
+    {
+      "startSeconds": 636.995,
+      "endSeconds": 640.755,
+      "text": "actually sleeps before calling each packet. It sleeps 20 milliseconds"
+    },
+    {
+      "startSeconds": 641.33,
+      "endSeconds": 643.97,
+      "text": "every time it will send packets as it needs to be rendered."
+    },
+    {
+      "startSeconds": 643.97,
+      "endSeconds": 646.13,
+      "text": "So if you go through a tunnel, you lose a response."
+    },
+    {
+      "startSeconds": 646.69,
+      "endSeconds": 649.17,
+      "text": "But we can just keep it in RAM like a YouTube buffer."
+    },
+    {
+      "startSeconds": 649.17,
+      "endSeconds": 651.65,
+      "text": "Like, it's crazy. Why haven't we done this before?"
+    },
+    {
+      "startSeconds": 653.01,
+      "endSeconds": 654.85,
+      "text": "This is something that my implementation does,"
+    },
+    {
+      "startSeconds": 654.85,
+      "endSeconds": 658.535,
+      "text": "but it would be nice to see this in the specifications too, is a way of having"
+    },
+    {
+      "startSeconds": 659.015,
+      "endSeconds": 663.335,
+      "text": "future timestamps buffered. And interruptions."
+    },
+    {
+      "startSeconds": 663.335,
+      "endSeconds": 667.335,
+      "text": "If you ask a prompt, it starts responding and you say something else."
+    },
+    {
+      "startSeconds": 668.535,
+      "endSeconds": 671.095,
+      "text": "You wanna be able to cancel that buffered data."
+    },
+    {
+      "startSeconds": 671.095,
+      "endSeconds": 673.78,
+      "text": "You wanna be able to cancel that stream mid-utterance."
+    },
+    {
+      "startSeconds": 674.18,
+      "endSeconds": 676.42,
+      "text": "And the way I'm doing it is I just make a new track."
+    },
+    {
+      "startSeconds": 676.58,
+      "endSeconds": 679.7,
+      "text": "So I effectively have a response track for all the text-to-speech."
+    },
+    {
+      "startSeconds": 680.1,
+      "endSeconds": 683.3,
+      "text": "And then if they say something and I wanna throw that data out, I remove"
+    },
+    {
+      "startSeconds": 683.3,
+      "endSeconds": 686.9,
+      "text": "it from the catalog, make a new track, and then they just keep playing back like"
+    },
+    {
+      "startSeconds": 687.685,
+      "endSeconds": 689.765,
+      "text": "interrupt them mid-sentence."
+    },
+    {
+      "startSeconds": 690.885,
+      "endSeconds": 692.245,
+      "text": "So this is now in Pipecat."
+    },
+    {
+      "startSeconds": 692.245,
+      "endSeconds": 696.965,
+      "text": "I was working with Vanessa on this a lot, or Claude mostly, but this"
+    },
+    {
+      "startSeconds": 697.285,
+      "endSeconds": 700.725,
+      "text": "is, you can actually try it out, and"
+    },
+    {
+      "startSeconds": 701.13,
+      "endSeconds": 703.93,
+      "text": "it does work just with any standard MoQ relay."
+    },
+    {
+      "startSeconds": 704.01,
+      "endSeconds": 707.37,
+      "text": "Again, you need my client for mostly the text-to-speech playback"
+    },
+    {
+      "startSeconds": 707.77,
+      "endSeconds": 712.01,
+      "text": "because we do send timestamps in the future, which is super weird."
+    },
+    {
+      "startSeconds": 713.37,
+      "endSeconds": 714.57,
+      "text": "Why not WebSockets?"
+    },
+    {
+      "startSeconds": 715.325,
+      "endSeconds": 719.165,
+      "text": "Really, the answer is, like, good question. They're fine, honestly."
+    },
+    {
+      "startSeconds": 719.565,
+      "endSeconds": 720.925,
+      "text": "It's weird that the..."
+    },
+    {
+      "startSeconds": 721.165,
+      "endSeconds": 725.005,
+      "text": "Some of the voice AI companies are really saying WebRTC is voice AI,"
+    },
+    {
+      "startSeconds": 725.565,
+      "endSeconds": 727.805,
+      "text": "because I think even Google is using WebSockets."
+    },
+    {
+      "startSeconds": 727.86,
+      "endSeconds": 730.66,
+      "text": "Like, they're not even using their protocol because it makes a lot of sense."
+    },
+    {
+      "startSeconds": 730.66,
+      "endSeconds": 732.42,
+      "text": "It does a lot of the things I just mentioned."
+    },
+    {
+      "startSeconds": 733.22,
+      "endSeconds": 736.18,
+      "text": "But, of course, Media over QUIC has some advantages."
+    },
+    {
+      "startSeconds": 736.74,
+      "endSeconds": 740.82,
+      "text": "We can cancel. We can say, oh, if we don't want this data anymore, we can drop it."
+    },
+    {
+      "startSeconds": 741.175,
+      "endSeconds": 743.255,
+      "text": "Eventually, if you have a big enough, like, you know,"
+    },
+    {
+      "startSeconds": 743.255,
+      "endSeconds": 746.215,
+      "text": "you go through a tunnel, you lose network connectivity for 20 seconds,"
+    },
+    {
+      "startSeconds": 746.615,
+      "endSeconds": 748.615,
+      "text": "you don't want that to be buffered indefinitely."
+    },
+    {
+      "startSeconds": 748.695,
+      "endSeconds": 752.295,
+      "text": "So when you re—reply, reconnect, it sends everything."
+    },
+    {
+      "startSeconds": 752.615,
+      "endSeconds": 755.71,
+      "text": "So we can have something like a maximum age or a delivery timeout"
+    },
+    {
+      "startSeconds": 755.71,
+      "endSeconds": 758.99,
+      "text": "in MoQ or just canceling QUIC streams when we don't want them anymore."
+    },
+    {
+      "startSeconds": 759.47,
+      "endSeconds": 763.87,
+      "text": "So it's a way of shedding latency, during bad network conditions."
+    },
+    {
+      "startSeconds": 764.35,
+      "endSeconds": 766.11,
+      "text": "And, of course, it's a CDN standard."
+    },
+    {
+      "startSeconds": 766.11,
+      "endSeconds": 768.67,
+      "text": "So the idea is that you can just throw a CDN in between,"
+    },
+    {
+      "startSeconds": 768.83,
+      "endSeconds": 770.67,
+      "text": "your compute cluster and the users,"
+    },
+    {
+      "startSeconds": 771.395,
+      "endSeconds": 774.275,
+      "text": "and it can keep the round-trip times as small as possible."
+    },
+    {
+      "startSeconds": 774.275,
+      "endSeconds": 777.955,
+      "text": "You don't wanna have users connecting directly to your NVIDIA GPU"
+    },
+    {
+      "startSeconds": 778.115,
+      "endSeconds": 780.115,
+      "text": "off in Ohio because it's cheaper."
+    },
+    {
+      "startSeconds": 780.355,
+      "endSeconds": 784.675,
+      "text": "You want them to connect to a really close edge network, avoid packet loss, and then"
+    },
+    {
+      "startSeconds": 785.35,
+      "endSeconds": 787.59,
+      "text": "and then run your compute wherever you want."
+    },
+    {
+      "startSeconds": 787.59,
+      "endSeconds": 789.67,
+      "text": "So that's the reason why you should use MoQ"
+    },
+    {
+      "startSeconds": 789.67,
+      "endSeconds": 791.99,
+      "text": "for voice AI even though it is one-to-one."
+    },
+    {
+      "startSeconds": 791.99,
+      "endSeconds": 795.35,
+      "text": "It still makes sense as a standard because you can offload it."
+    },
+    {
+      "startSeconds": 796.39,
+      "endSeconds": 799.975,
+      "text": "And that's all I got. You can find my stuff on moq.dev"
+    },
+    {
+      "startSeconds": 799.975,
+      "endSeconds": 801.735,
+      "text": "or now moq.pro,"
+    },
+    {
+      "startSeconds": 801.895,
+      "endSeconds": 806.304,
+      "text": "and hit me up if you want a T-shirt because I spent $800 on these."
+    }
+  ]
+}

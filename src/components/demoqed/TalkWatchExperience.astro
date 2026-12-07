@@ -1,0 +1,584 @@
+---
+import { demoqedEvent } from "../../data/demoqed-2026-talks";
+import type { DemoqedTalk } from "../../data/demoqed-2026-types";
+import {
+	formatOrder,
+	formatSpeakers,
+	formatTimestamp,
+	getTalkHref,
+} from "../../lib/demoqed-2026";
+import TalkDownloads from "./TalkDownloads.astro";
+import TalkPoster from "./TalkPoster.astro";
+
+interface Props {
+	talk: DemoqedTalk;
+	talks: DemoqedTalk[];
+}
+
+const { talk, talks } = Astro.props;
+const currentIndex = talks.findIndex((t) => t.slug === talk.slug);
+const aboutParagraphs = talk.about?.length ? talk.about : [talk.shortDescription];
+const vttFilename = `${talk.slug}-transcript.vtt`;
+---
+
+<div
+	class="dq-watch-grid"
+	data-watch-root
+	data-captions-url={talk.captionsUrl}
+	data-duration-seconds={talk.durationSeconds}
+>
+	<div class="dq-watch-primary">
+		<header class="dq-talk-header">
+			<p class="dq-kicker">
+				Talk {formatOrder(talk.order)} · {demoqedEvent.name}
+			</p>
+			<h1 class="dq-talk-title">{talk.title}</h1>
+			<div class="dq-speaker-strip" aria-label="Speakers">
+				{
+					talk.speakers.map((speaker) => (
+						<div class="dq-speaker-chip">
+							{speaker.image && (
+								<img
+									class="dq-speaker-avatar"
+									src={speaker.image}
+									alt={speaker.name}
+									style={
+										speaker.imagePosition
+											? `object-position:${speaker.imagePosition}`
+											: undefined
+									}
+								/>
+							)}
+							<div>
+								<span class="dq-speaker-name">{speaker.name}</span>
+								{speaker.company && <span class="dq-speaker-org">{speaker.company}</span>}
+							</div>
+						</div>
+					))
+				}
+			</div>
+		</header>
+
+		<div class="dq-player-frame" data-player-frame>
+			<video-player class="dq-vjs-player" data-video-player-root poster={talk.posterUrl}>
+				<video-skin class="dq-vjs-skin">
+					<hlsjs-video
+						class="dq-video"
+						data-video-player
+						src={talk.videoUrl}
+						poster={talk.posterUrl}
+						playsinline
+						preload="auto"
+						crossorigin="anonymous"
+						stream-type="on-demand"
+					></hlsjs-video>
+				</video-skin>
+			</video-player>
+		</div>
+
+		<section class="dq-tabs-wrap" aria-label="Talk details">
+			<div class="dq-tablist" role="tablist" aria-label="Talk sections">
+				<button
+					type="button"
+					class="dq-tab"
+					role="tab"
+					id="tab-about"
+					aria-selected="true"
+					aria-controls="panel-about"
+					tabindex="0"
+					data-tab="about"
+				>
+					About
+				</button>
+				<button
+					type="button"
+					class="dq-tab"
+					role="tab"
+					id="tab-summary"
+					aria-selected="false"
+					aria-controls="panel-summary"
+					tabindex="-1"
+					data-tab="summary"
+				>
+					Summary
+				</button>
+				<button
+					type="button"
+					class="dq-tab"
+					role="tab"
+					id="tab-transcript"
+					aria-selected="false"
+					aria-controls="panel-transcript"
+					tabindex="-1"
+					data-tab="transcript"
+				>
+					Transcript
+				</button>
+			</div>
+
+			<div
+				class="dq-tabpanel"
+				role="tabpanel"
+				id="panel-about"
+				aria-labelledby="tab-about"
+				tabindex="0"
+				data-panel="about"
+			>
+				<div class="dq-section-block dq-prose">
+					{aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+				</div>
+
+				{
+					talk.chapters.length > 0 && (
+						<div class="dq-section-block">
+							<h2 class="dq-section-heading">Chapters</h2>
+							<ol class="dq-chapters">
+								{talk.chapters.map((chapter, index) => (
+									<li>
+										<button
+											type="button"
+											class="dq-chapter-btn"
+											data-seek={chapter.startSeconds}
+											data-chapter-index={index}
+											data-chapter-start={chapter.startSeconds}
+											data-chapter-title={chapter.title}
+										>
+											<span class="dq-time">{formatTimestamp(chapter.startSeconds)}</span>
+											<span>{chapter.title}</span>
+										</button>
+									</li>
+								))}
+							</ol>
+						</div>
+					)
+				}
+
+				<TalkDownloads talk={talk} vttFilename={vttFilename} />
+			</div>
+
+			<div
+				class="dq-tabpanel"
+				role="tabpanel"
+				id="panel-summary"
+				aria-labelledby="tab-summary"
+				tabindex="0"
+				data-panel="summary"
+				hidden
+			>
+				{
+					talk.summaryOverview && (
+						<div class="dq-summary-overview dq-prose">
+							<h2 class="dq-section-heading">Overview</h2>
+							<p>{talk.summaryOverview}</p>
+						</div>
+					)
+				}
+
+				{
+					talk.chapters.length > 0 && (
+						<div>
+							<h2 class="dq-section-heading">Chapters</h2>
+							<ol class="dq-summary-chapters">
+								{talk.chapters.map((chapter, index) => (
+									<li class="dq-summary-chapter" data-summary-chapter={index}>
+										<button
+											type="button"
+											class="dq-summary-chapter-btn"
+											data-seek={chapter.startSeconds}
+										>
+											<span class="dq-time">{formatTimestamp(chapter.startSeconds)}</span>
+											<span>{chapter.title}</span>
+										</button>
+										{chapter.summary && <p>{chapter.summary}</p>}
+									</li>
+								))}
+							</ol>
+						</div>
+					)
+				}
+			</div>
+
+			<div
+				class="dq-tabpanel"
+				role="tabpanel"
+				id="panel-transcript"
+				aria-labelledby="tab-transcript"
+				tabindex="0"
+				data-panel="transcript"
+				hidden
+			>
+				<div class="dq-transcript-box">
+					{
+						talk.captionsUrl && (
+							<div class="dq-transcript-bar">
+								<a
+									class="dq-download-link"
+									href={talk.captionsUrl}
+									download={vttFilename}
+									data-vtt-download
+									data-download-filename={vttFilename}
+								>
+									Download .vtt
+								</a>
+							</div>
+						)
+					}
+
+					<div
+						class="dq-transcript-scroll"
+						data-transcript-scroll
+						tabindex="0"
+					>
+						{talk.transcript.map((cue, index) => {
+							const prevSpeaker = index > 0 ? talk.transcript[index - 1].speaker : undefined;
+							const showSpeaker = Boolean(cue.speaker && cue.speaker !== prevSpeaker);
+							return (
+								<button
+									type="button"
+									class="dq-cue"
+									data-seek={cue.startSeconds}
+									data-cue-start={cue.startSeconds}
+									data-cue-end={cue.endSeconds}
+								>
+									<span class="dq-time">{formatTimestamp(cue.startSeconds)}</span>
+									<span>
+										{showSpeaker && <span class="dq-cue-speaker">{cue.speaker}</span>}
+										<span class="dq-cue-text">{cue.text}</span>
+									</span>
+								</button>
+							);
+						})}
+					</div>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<aside class="dq-sidebar" aria-label="DEMOQED 2026 playlist">
+		<div class="dq-sidebar-header">
+			<h2 class="dq-sidebar-title">Event playlist</h2>
+		</div>
+		<div class="dq-rail-scroll">
+			<ol class="dq-rail-list">
+				{
+					talks.map((item, idx) => {
+						const isCurrent = item.slug === talk.slug;
+						const isNext = currentIndex >= 0 && idx === currentIndex + 1;
+						return (
+							<li>
+								<a
+									class:list={["dq-rail-item", { "is-current": isCurrent }]}
+									href={getTalkHref(item.slug)}
+									aria-current={isCurrent ? "page" : undefined}
+									style={item.accentHue !== undefined ? `--talk-h:${item.accentHue}` : undefined}
+								>
+									<TalkPoster talk={item} showDuration={false} />
+									<div class="dq-rail-meta">
+										{isCurrent && <span class="dq-rail-status">Now playing</span>}
+										{!isCurrent && isNext && <span class="dq-rail-status">Up next</span>}
+										<span class="dq-rail-title">{item.title}</span>
+										<span class="dq-rail-speaker">{formatSpeakers(item.speakers)}</span>
+									</div>
+								</a>
+							</li>
+						);
+					})
+				}
+			</ol>
+		</div>
+	</aside>
+</div>
+
+<script>
+	import "@videojs/html/video/player";
+	import "@videojs/html/video/skin";
+	import "@videojs/html/media/hlsjs-video";
+	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
+	import type { VideoPlayerElement } from "@videojs/html/video";
+
+	const root = document.querySelector<HTMLElement>("[data-watch-root]");
+	if (root) {
+		const playerFrame = root.querySelector<HTMLElement>("[data-player-frame]");
+		const player = root.querySelector<VideoPlayerElement>("[data-video-player-root]");
+		const video = root.querySelector<HlsJsVideoElement>("[data-video-player]");
+		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+		const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-panel]"));
+		const chapterBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-chapter-start]"));
+		const summaryItems = Array.from(root.querySelectorAll<HTMLElement>("[data-summary-chapter]"));
+		const cueBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cue-start]"));
+		const transcriptScroll = root.querySelector<HTMLElement>("[data-transcript-scroll]");
+		const captionsUrl = root.dataset.captionsUrl || "";
+		const talkDuration = Number(root.dataset.durationSeconds);
+
+		let pendingSeek: number | null = null;
+		let pendingPlayAfterSeek = false;
+		let activeChapter = -1;
+		let activeCue = -1;
+		let userPausedOrSeeked = false;
+		let autoplayAttempted = false;
+		let fallbackCaptionsHandle: { id: string; remove(): void } | null = null;
+
+		function isCaptionOrSubtitleKind(kind: string): boolean {
+			return kind === "captions" || kind === "subtitles";
+		}
+
+		function reconcileCaptions(allowFallback: boolean) {
+			const store = player?.store;
+			if (!store) return;
+
+			const mediaCaptionTrack = store.textTrackList.find(
+				(track) => track.source === "media" && isCaptionOrSubtitleKind(track.kind),
+			);
+
+			if (mediaCaptionTrack) {
+				if (fallbackCaptionsHandle) {
+					const wasShowing = store.subtitlesShowing;
+					fallbackCaptionsHandle.remove();
+					fallbackCaptionsHandle = null;
+					if (wasShowing) {
+						store.selectSubtitlesTrack(mediaCaptionTrack.id);
+					}
+				}
+				return;
+			}
+
+			if (allowFallback && !fallbackCaptionsHandle && captionsUrl) {
+				fallbackCaptionsHandle = store.addTextTrack({
+					kind: "captions",
+					label: "English (CC)",
+					language: "en",
+					src: captionsUrl,
+				});
+			}
+		}
+
+		function playMedia(): Promise<void> {
+			if (player?.store?.play) {
+				return player.store.play();
+			}
+			return video ? video.play() : Promise.resolve();
+		}
+
+		function startAutoplay() {
+			if (!video || autoplayAttempted || userPausedOrSeeked || !video.paused) return;
+			autoplayAttempted = true;
+			// If the browser blocks autoplay, leave playback and volume to the viewer.
+			void playMedia().catch(() => {});
+		}
+
+		function activateTab(name: string, focusTab = false) {
+			for (const tab of tabs) {
+				const selected = tab.dataset.tab === name;
+				tab.setAttribute("aria-selected", String(selected));
+				tab.tabIndex = selected ? 0 : -1;
+				if (selected && focusTab) tab.focus();
+			}
+			for (const panel of panels) {
+				panel.hidden = panel.dataset.panel !== name;
+			}
+			const frameEl = playerFrame ?? video;
+			if (name === "transcript" && frameEl && transcriptScroll) {
+				const navBottom = document.querySelector(".dq-topbar")?.getBoundingClientRect().bottom ?? 0;
+				const playerTop = frameEl.getBoundingClientRect().top;
+				const transcriptTop = transcriptScroll.getBoundingClientRect().top;
+				const minimumCueSpace = 160;
+				if (playerTop < navBottom || transcriptTop + minimumCueSpace > window.innerHeight) {
+					window.scrollBy({ top: playerTop - navBottom - 8 });
+				}
+				scrollToActiveCue("auto");
+			}
+		}
+
+		function seekTo(seconds: number) {
+			if (!video || !Number.isFinite(seconds)) return;
+			userPausedOrSeeked = true;
+			const target = Math.max(0, seconds);
+			syncActive(target);
+
+			if (player?.store?.seek) {
+				void player.store.seek(target).then((actual) => {
+					if (Number.isFinite(actual)) syncActive(actual);
+				});
+			} else if (video.readyState < 1) {
+				pendingSeek = target;
+			} else {
+				video.currentTime = target;
+			}
+
+			// An explicit chapter or cue click starts playback; a scrubber seek does not.
+			if (video.paused) {
+				if (video.readyState < 1) {
+					pendingPlayAfterSeek = true;
+				}
+				void playMedia().catch(() => {});
+			}
+		}
+
+		function syncActive(time: number) {
+			let nextChapter = -1;
+			for (let i = 0; i < chapterBtns.length; i++) {
+				if (time + 0.15 >= Number(chapterBtns[i].dataset.chapterStart)) nextChapter = i;
+				else break;
+			}
+			if (nextChapter !== activeChapter) {
+				activeChapter = nextChapter;
+				chapterBtns.forEach((btn, i) => {
+					const active = i === activeChapter;
+					btn.classList.toggle("is-active", active);
+					if (active) btn.setAttribute("aria-current", "true");
+					else btn.removeAttribute("aria-current");
+				});
+				summaryItems.forEach((item, i) => {
+					const active = i === activeChapter;
+					item.classList.toggle("is-active", active);
+					const btn = item.querySelector("button");
+					if (btn) {
+						if (active) btn.setAttribute("aria-current", "true");
+						else btn.removeAttribute("aria-current");
+					}
+				});
+			}
+
+			let nextCue = -1;
+			for (let i = 0; i < cueBtns.length; i++) {
+				const start = Number(cueBtns[i].dataset.cueStart);
+				if (time + 0.001 < start) break;
+				if (time < Number(cueBtns[i].dataset.cueEnd)) nextCue = i;
+			}
+			if (nextCue !== activeCue) {
+				if (activeCue >= 0) {
+					cueBtns[activeCue].classList.remove("is-active");
+					cueBtns[activeCue].removeAttribute("aria-current");
+				}
+				activeCue = nextCue;
+				if (activeCue >= 0) {
+					const el = cueBtns[activeCue];
+					el.classList.add("is-active");
+					el.setAttribute("aria-current", "true");
+					const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+					scrollToActiveCue(reduced ? "auto" : "smooth");
+				}
+			}
+		}
+
+		function scrollToActiveCue(behavior: ScrollBehavior) {
+			if (activeCue < 0 || !transcriptScroll?.getClientRects().length) return;
+			const scroller = transcriptScroll.getBoundingClientRect();
+			const cue = cueBtns[activeCue].getBoundingClientRect();
+			const visibleHeight = Math.max(0, Math.min(scroller.height, window.innerHeight - scroller.top));
+			const top = cue.top - scroller.top + transcriptScroll.scrollTop - visibleHeight * 0.35;
+			transcriptScroll.scrollTo({ top: Math.max(0, top), behavior });
+		}
+
+		root.addEventListener("click", (event) => {
+			const target = event.target as HTMLElement | null;
+			const tab = target?.closest<HTMLButtonElement>("[data-tab]");
+			if (tab?.dataset.tab) {
+				activateTab(tab.dataset.tab);
+				return;
+			}
+			const seekBtn = target?.closest<HTMLButtonElement>("[data-seek]");
+			if (seekBtn) {
+				seekTo(Number(seekBtn.dataset.seek));
+			}
+		});
+
+		root.addEventListener("keydown", (event) => {
+			const tab = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-tab]");
+			if (!tab) return;
+			const idx = tabs.indexOf(tab);
+			const nextIdx =
+				event.key === "ArrowRight" ? (idx + 1) % tabs.length :
+				event.key === "ArrowLeft" ? (idx - 1 + tabs.length) % tabs.length :
+				event.key === "Home" ? 0 :
+				event.key === "End" ? tabs.length - 1 : -1;
+			if (nextIdx >= 0 && tabs[nextIdx].dataset.tab) {
+				event.preventDefault();
+				activateTab(tabs[nextIdx].dataset.tab, true);
+			}
+		});
+
+		if (player?.store) {
+			if (chapterBtns.length > 0) {
+				const chapterCues = chapterBtns.map((btn, index) => {
+					const startTime = Number(btn.dataset.chapterStart);
+					const nextStart =
+						index + 1 < chapterBtns.length
+							? Number(chapterBtns[index + 1].dataset.chapterStart)
+							: Number.isFinite(talkDuration) && talkDuration > startTime
+								? talkDuration
+								: undefined;
+					const text = btn.dataset.chapterTitle ?? btn.textContent?.trim() ?? "";
+					return nextStart !== undefined
+						? { startTime, endTime: nextStart, text }
+						: { startTime, text };
+				});
+				player.store.addTextTrack({ kind: "chapters", label: "Chapters", cues: chapterCues });
+			}
+
+			player.store.subscribe(() => {
+				reconcileCaptions(false);
+			});
+		}
+
+		if (video) {
+			video.addEventListener("pause", () => {
+				userPausedOrSeeked = true;
+				pendingPlayAfterSeek = false;
+			});
+			video.addEventListener("seeking", () => {
+				userPausedOrSeeked = true;
+			});
+			video.addEventListener("loadedmetadata", () => {
+				reconcileCaptions(true);
+				if (pendingSeek !== null) {
+					const target = pendingSeek;
+					pendingSeek = null;
+					video.currentTime = target;
+					syncActive(target);
+					if (pendingPlayAfterSeek && video.paused) {
+						pendingPlayAfterSeek = false;
+						void playMedia().catch(() => {});
+					}
+				} else {
+					syncActive(video.currentTime);
+					if (pendingPlayAfterSeek && video.paused) {
+						pendingPlayAfterSeek = false;
+						void playMedia().catch(() => {});
+					} else {
+						startAutoplay();
+					}
+				}
+			});
+			video.addEventListener("timeupdate", () => syncActive(video.currentTime));
+			video.addEventListener("seeked", () => syncActive(video.currentTime));
+			if (video.readyState >= 1) {
+				reconcileCaptions(true);
+				syncActive(video.currentTime);
+				startAutoplay();
+			}
+		}
+
+		for (const link of root.querySelectorAll<HTMLAnchorElement>("[data-vtt-download]")) {
+			link.addEventListener("click", async (event) => {
+				const url = new URL(link.href, window.location.href);
+				if (url.origin === window.location.origin) return;
+				event.preventDefault();
+				try {
+					const res = await fetch(url.toString(), { mode: "cors" });
+					if (!res.ok) throw new Error(String(res.status));
+					const blobUrl = URL.createObjectURL(await res.blob());
+					const temp = document.createElement("a");
+					temp.href = blobUrl;
+					temp.download = link.dataset.downloadFilename || "transcript.vtt";
+					document.body.appendChild(temp);
+					temp.click();
+					temp.remove();
+					setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+				} catch {
+					window.open(url.toString(), "_blank", "noopener");
+				}
+			});
+		}
+	}
+</script>

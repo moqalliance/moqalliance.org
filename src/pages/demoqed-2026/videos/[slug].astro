@@ -1,0 +1,37 @@
+---
+import DemoqedVideoLayout from "../../../layouts/DemoqedVideoLayout.astro";
+import TalkWatchExperience from "../../../components/demoqed/TalkWatchExperience.astro";
+import { demoqedEvent, demoqedTalks } from "../../../data/demoqed-2026-talks";
+import type { DemoqedTalk } from "../../../data/demoqed-2026-types";
+import { formatSpeakers, getTalkHref } from "../../../lib/demoqed-2026";
+
+export function getStaticPaths() {
+	return demoqedTalks.map((talk) => ({
+		params: { slug: talk.slug },
+		props: { talk },
+	}));
+}
+
+interface Props {
+	talk: DemoqedTalk;
+}
+
+const { talk } = Astro.props;
+const speakers = formatSpeakers(talk.speakers);
+const ogImage = talk.posterUrl
+	? /^https?:\/\//i.test(talk.posterUrl)
+		? talk.posterUrl
+		: `${demoqedEvent.siteOrigin}${talk.posterUrl}`
+	: undefined;
+---
+
+<DemoqedVideoLayout
+	title={`${talk.title} — ${speakers} · ${demoqedEvent.name}`}
+	description={talk.shortDescription}
+	canonicalPath={getTalkHref(talk.slug)}
+	ogImage={ogImage}
+	accentHue={talk.accentHue}
+	currentSection="watch"
+>
+	<TalkWatchExperience talk={talk} talks={demoqedTalks} />
+</DemoqedVideoLayout>

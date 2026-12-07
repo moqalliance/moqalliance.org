@@ -1,0 +1,31 @@
+---
+import type { DemoqedTalk } from "../../data/demoqed-2026-types";
+import { formatOrder, formatTimestamp } from "../../lib/demoqed-2026";
+
+interface Props {
+	talk: DemoqedTalk;
+	loading?: "lazy" | "eager";
+	showDuration?: boolean;
+}
+
+const { talk, loading = "lazy", showDuration = true } = Astro.props;
+const durationLabel = talk.durationSeconds > 0 ? formatTimestamp(talk.durationSeconds) : "";
+---
+
+<div class="dq-poster" style={talk.accentHue !== undefined ? `--talk-h:${talk.accentHue}` : undefined}>
+	{
+		talk.posterUrl && (
+			<img
+				class="dq-poster-img"
+				src={talk.posterUrl}
+				alt=""
+				width="960"
+				height="540"
+				loading={loading}
+				decoding="async"
+			/>
+		)
+	}
+	<span class="dq-poster-badge dq-poster-order">{formatOrder(talk.order)}</span>
+	{showDuration && durationLabel && <span class="dq-poster-badge dq-poster-duration">{durationLabel}</span>}
+</div>

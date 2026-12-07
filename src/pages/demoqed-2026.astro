@@ -4,6 +4,10 @@
 // tall stack of DE MOQ ED where the MOQ column walks the color wheel on the
 // way down.
 import members from "../data/members.json";
+import { demoqedEvent, demoqedTalks } from "../data/demoqed-2026-talks";
+import { getTalkHref } from "../lib/demoqed-2026";
+
+const talksByOrder = new Map(demoqedTalks.map((talk) => [talk.order, talk]));
 
 const ROWS = 16;
 
@@ -18,20 +22,22 @@ const rows = Array.from({ length: ROWS }, (_, i) => ({
 
 const agenda = [
 	{
+		order: 1,
 		speaker: "Aman Sharma, Konstantin Tsoy",
 		title: "Shipping MoQ for Instagram and Facebook Live Ingest",
 	},
-	{ speaker: "Mike English", title: "Ham radio? And MoQ?" },
-	{ speaker: "David von Wrangel", title: "MoQ beyond media" },
-	{ speaker: "Sam Bhattacharyya", title: "State of WebCodecs in 2026" },
+	{ order: 2, speaker: "Mike English", title: "Ham radio? And MoQ?" },
+	{ order: 3, speaker: "David von Wrangel", title: "MoQ beyond media" },
+	{ order: 4, speaker: "Sam Bhattacharyya", title: "State of WebCodecs in 2026" },
 	{
+		order: 5,
 		speaker: "Vanessa Pyne",
 		title: "Do you even bench bro? - Livestreaming a LaserDisc to benchmark MoQ vs HLS",
 	},
 	{ speaker: null, title: "Break" },
-	{ speaker: "Will Law", title: "I'm streaming MOQ - huh?" },
-	{ speaker: "Alan Frindell", title: "Scaling the OpenMOQ MOQX Relay" },
-	{ speaker: "Luke Curley", title: "Voice AI with MoQ" },
+	{ order: 6, speaker: "Will Law", title: "I'm streaming MOQ - huh?" },
+	{ order: 7, speaker: "Alan Frindell", title: "Scaling the OpenMOQ MOQX Relay" },
+	{ order: 8, speaker: "Luke Curley", title: "Voice AI with MoQ" },
 	{ speaker: null, title: "Lightning talks" },
 ];
 
@@ -884,6 +890,7 @@ const socialImage = "https://moqalliance.org/demoqed-2026/social.png";
 			<span class="sponsor">
 				organized by <a href="https://moqalliance.org">moqalliance.org ↗</a>
 			</span>
+			<a href={demoqedEvent.playlistPath}>watch talks →</a>
 			<span class="date">oct 8 · sf</span>
 		</div>
 
@@ -929,6 +936,11 @@ const socialImage = "https://moqalliance.org/demoqed-2026/social.png";
 										>SF Tech Week</a
 									>. <span class="nowrap">150–200 nerds.</span>
 								</p>
+								<div class="actions">
+									<a class="button button-primary" href={demoqedEvent.playlistPath}
+										>watch talks →</a
+									>
+								</div>
 							</section>
 						)}
 
@@ -1042,20 +1054,30 @@ const socialImage = "https://moqalliance.org/demoqed-2026/social.png";
 								</div>
 								<div class="schedule-cta">
 									<div class="actions">
+										<a class="button button-primary" href={demoqedEvent.playlistPath}
+											>watch all talks →</a
+										>
 										<a
-											class="button button-primary"
+											class="button"
 											href="https://luma.com/uxyn1kg1"
 											>register ↗</a
 										>
 									</div>
 				</div>
 				<ol class="agenda">
-									{agenda.map(({ speaker, title }) => (
-										<li class:list={{ "agenda-wide": !speaker }}>
-											{speaker && <span class="agenda-speaker">{speaker}</span>}
-											<span>{title}</span>
-										</li>
-					))}
+									{agenda.map(({ order, speaker, title }) => {
+										const talk = order ? talksByOrder.get(order) : undefined;
+										return (
+											<li class:list={{ "agenda-wide": !speaker }}>
+												{speaker && <span class="agenda-speaker">{speaker}</span>}
+												{talk ? (
+													<a href={getTalkHref(talk.slug)}>{title} →</a>
+												) : (
+													<span>{title}</span>
+												)}
+											</li>
+										);
+									})}
 				</ol>
 				<p class="note schedule-note">Want to sponsor? Buy tickets for people instead.</p>
 			</section>

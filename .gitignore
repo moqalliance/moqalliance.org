@@ -3,6 +3,9 @@ dist/
 # generated types
 .astro/
 
+# Python packaging cache
+__pycache__/
+
 # dependencies
 node_modules/
 

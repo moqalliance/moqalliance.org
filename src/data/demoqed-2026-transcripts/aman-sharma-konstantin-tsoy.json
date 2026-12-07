@@ -1,0 +1,1523 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction",
+      "summary": "Konstantin Tsoy introduces Meta’s work bringing Media over QUIC to live ingest."
+    },
+    {
+      "startSeconds": 70.62,
+      "title": "The live streaming pipeline",
+      "summary": "Follow the broadcast from the creator’s phone through edge ingest, transcoding, and delivery to viewers."
+    },
+    {
+      "startSeconds": 158.22,
+      "title": "From RTMP and RUSH to MoQ",
+      "summary": "Meta’s QUIC-based RUSH protocol proved the approach in production before MoQ offered a shared standard."
+    },
+    {
+      "startSeconds": 368.82,
+      "title": "Why start with Instagram Live ingest?",
+      "summary": "The creator-to-edge hop offered scale, a baseline to compare against, and a place to start a phased migration."
+    },
+    {
+      "startSeconds": 483.54,
+      "title": "Migration constraints",
+      "summary": "The team needed to preserve the streaming experience and existing backend, with the ability to roll back quickly."
+    },
+    {
+      "startSeconds": 785.64,
+      "title": "Mapping live media to MoQ objects",
+      "summary": "Aman Sharma explains the initial one-group, one-subgroup mapping of video, audio, and control records."
+    },
+    {
+      "startSeconds": 850.26,
+      "title": "MoQ at the edge, RUSH behind it",
+      "summary": "A translation layer let app-to-edge ingest change without replacing the live backend."
+    },
+    {
+      "startSeconds": 939.6,
+      "title": "TCP fallback with QMUX",
+      "summary": "QMUX preserves the MoQ session when networks block QUIC over UDP."
+    },
+    {
+      "startSeconds": 1010.58,
+      "title": "Experiments, rollout, and results",
+      "summary": "From a hackathon prototype to controlled rollout on Instagram and Facebook, the team used A/B tests and kill switches to check parity."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 9.28,
+      "endSeconds": 12.56,
+      "text": "Hello, everybody. It's nice to see our mugshots over there.",
+      "speaker": "Konstantin Tsoy"
+    },
+    {
+      "startSeconds": 13.425,
+      "endSeconds": 14.785,
+      "text": "My name is Konstantin."
+    },
+    {
+      "startSeconds": 14.785,
+      "endSeconds": 19.265,
+      "text": "I'm a software engineer with Meta, and I'm gonna be talking about"
+    },
+    {
+      "startSeconds": 20.225,
+      "endSeconds": 24.385,
+      "text": "shipping Media over QUIC for Instagram and Facebook Live ingest today."
+    },
+    {
+      "startSeconds": 24.625,
+      "endSeconds": 26.305,
+      "text": "Have my teammates"
+    },
+    {
+      "startSeconds": 26.865,
+      "endSeconds": 31.88,
+      "text": "with me: Hari over there, our product manager, and Aman [unclear] to talk later."
+    },
+    {
+      "startSeconds": 32.2,
+      "endSeconds": 33.96,
+      "text": "So this talk is not gonna be,"
+    },
+    {
+      "startSeconds": 35.48,
+      "endSeconds": 37.16,
+      "text": "you know, superbly"
+    },
+    {
+      "startSeconds": 37.56,
+      "endSeconds": 41.96,
+      "text": "deep technically or anything. So we're not gonna dive into implementation details,"
+    },
+    {
+      "startSeconds": 43.645,
+      "endSeconds": 44.925,
+      "text": "architecture details."
+    },
+    {
+      "startSeconds": 44.925,
+      "endSeconds": 47.085,
+      "text": "And so we decided to talk about how we shipped"
+    },
+    {
+      "startSeconds": 47.085,
+      "endSeconds": 50.445,
+      "text": "and why we shipped Media over QUIC for Live ingest,"
+    },
+    {
+      "startSeconds": 51.405,
+      "endSeconds": 56.525,
+      "text": "what kind of circumstances we've had around that time,"
+    },
+    {
+      "startSeconds": 57.36,
+      "endSeconds": 60.16,
+      "text": "and just to share our experience."
+    },
+    {
+      "startSeconds": 60.56,
+      "endSeconds": 64.16,
+      "text": "Hopefully, there are people in the audience that are either thinking"
+    },
+    {
+      "startSeconds": 64.16,
+      "endSeconds": 67.84,
+      "text": "[unclear] already have done this, shipping MoQ to production scale."
+    },
+    {
+      "startSeconds": 68.16,
+      "endSeconds": 70.96,
+      "text": "And, yeah, hopefully, it's interesting. So let's get into it."
+    },
+    {
+      "startSeconds": 71.645,
+      "endSeconds": 74.285,
+      "text": "So this is the high"
+    },
+    {
+      "startSeconds": 74.285,
+      "endSeconds": 77.005,
+      "text": "level overview of the"
+    },
+    {
+      "startSeconds": 77.165,
+      "endSeconds": 81.965,
+      "text": "architecture for a live streaming for Instagram and Facebook."
+    },
+    {
+      "startSeconds": 82.525,
+      "endSeconds": 86.205,
+      "text": "We have the broadcaster on on the left,"
+    },
+    {
+      "startSeconds": 86.63,
+      "endSeconds": 88.55,
+      "text": "and it's usually an iOS or Android phone."
+    },
+    {
+      "startSeconds": 88.55,
+      "endSeconds": 92.15,
+      "text": "And then the broadcast media bits get into our edge PoPs."
+    },
+    {
+      "startSeconds": 93.11,
+      "endSeconds": 96.39,
+      "text": "Points of presence, we have a few of those around the world"
+    },
+    {
+      "startSeconds": 97.03,
+      "endSeconds": 101.43,
+      "text": "in all the large metros, so they're close to the user. This is where broadcast"
+    },
+    {
+      "startSeconds": 102.565,
+      "endSeconds": 106.245,
+      "text": "terminate, and then we'll send the data to our data centers."
+    },
+    {
+      "startSeconds": 107.365,
+      "endSeconds": 109.205,
+      "text": "But we'll save the data, obviously, to disk,"
+    },
+    {
+      "startSeconds": 109.205,
+      "endSeconds": 112.245,
+      "text": "and then we'll do some transcoding so that we can produce"
+    },
+    {
+      "startSeconds": 113.365,
+      "endSeconds": 117.88,
+      "text": "multiple quality lanes so that we can serve the viewers on the right side"
+    },
+    {
+      "startSeconds": 119.08,
+      "endSeconds": 121.56,
+      "text": "with different quality bitrates and lanes."
+    },
+    {
+      "startSeconds": 121.56,
+      "endSeconds": 125.48,
+      "text": "And then the last mile is the egress tier."
+    },
+    {
+      "startSeconds": 125.48,
+      "endSeconds": 127.24,
+      "text": "This is our CDN cache."
+    },
+    {
+      "startSeconds": 127.8,
+      "endSeconds": 130.12,
+      "text": "This is what the actual viewers and users connect to."
+    },
+    {
+      "startSeconds": 131.965,
+      "endSeconds": 133.965,
+      "text": "It obviously does caching."
+    },
+    {
+      "startSeconds": 133.965,
+      "endSeconds": 135.805,
+      "text": "It does a bit more things."
+    },
+    {
+      "startSeconds": 135.805,
+      "endSeconds": 138.445,
+      "text": "It coalesces the requests for the same broadcast"
+    },
+    {
+      "startSeconds": 138.445,
+      "endSeconds": 141.485,
+      "text": "so that we don't overwhelm the origin with"
+    },
+    {
+      "startSeconds": 142.045,
+      "endSeconds": 143.885,
+      "text": "all these requests and and things like that."
+    },
+    {
+      "startSeconds": 144.11,
+      "endSeconds": 148.27,
+      "text": "But today, I'm gonna be talking mostly about the"
+    },
+    {
+      "startSeconds": 149.07,
+      "endSeconds": 152.59,
+      "text": "leg on the left from the broadcaster to our edge"
+    },
+    {
+      "startSeconds": 152.59,
+      "endSeconds": 155.39,
+      "text": "because this is where we shipped MoQ today."
+    },
+    {
+      "startSeconds": 158.275,
+      "endSeconds": 161.555,
+      "text": "So this is a historical perspective on the protocols that we used"
+    },
+    {
+      "startSeconds": 162.035,
+      "endSeconds": 165.475,
+      "text": "at Meta for Live ingest specifically."
+    },
+    {
+      "startSeconds": 166.915,
+      "endSeconds": 171.315,
+      "text": "From the inception, it was RTMP. And then around 2018, 2019, QUIC came around,"
+    },
+    {
+      "startSeconds": 171.71,
+      "endSeconds": 176.27,
+      "text": "and everybody got excited. And we created our own bespoke protocol"
+    },
+    {
+      "startSeconds": 176.59,
+      "endSeconds": 178.59,
+      "text": "for Live ingest called RUSH."
+    },
+    {
+      "startSeconds": 179.47,
+      "endSeconds": 180.75,
+      "text": "It was QUIC based,"
+    },
+    {
+      "startSeconds": 180.75,
+      "endSeconds": 185.95,
+      "text": "and it was using all the good things that people like and know about QUIC, 0-RTT,"
+    },
+    {
+      "startSeconds": 188.845,
+      "endSeconds": 192.605,
+      "text": "the streams machinery, and no head-of-line blocking that comes with it."
+    },
+    {
+      "startSeconds": 194.445,
+      "endSeconds": 197.645,
+      "text": "Ease of development and experimentation."
+    },
+    {
+      "startSeconds": 198.925,
+      "endSeconds": 202.83,
+      "text": "That was a huge one. You want your own congestion controller? Go for it."
+    },
+    {
+      "startSeconds": 202.83,
+      "endSeconds": 206.03,
+      "text": "You want to muck with, you know, flow controller? Do it."
+    },
+    {
+      "startSeconds": 206.11,
+      "endSeconds": 208.03,
+      "text": "You want to hoist the congestion controller"
+    },
+    {
+      "startSeconds": 208.03,
+      "endSeconds": 210.03,
+      "text": "to the application because you think that"
+    },
+    {
+      "startSeconds": 211.39,
+      "endSeconds": 216.315,
+      "text": "you know better than the transport layer. Try it. Didn't work."
+    },
+    {
+      "startSeconds": 216.875,
+      "endSeconds": 218.475,
+      "text": "But yeah. So that's what we've done."
+    },
+    {
+      "startSeconds": 218.875,
+      "endSeconds": 222.395,
+      "text": "RUSH is in-house. We never open-sourced it or"
+    },
+    {
+      "startSeconds": 223.275,
+      "endSeconds": 227.38,
+      "text": "gotten any IETF traction for it. So..."
+    },
+    {
+      "startSeconds": 227.78,
+      "endSeconds": 231.78,
+      "text": "But we shipped it at the time. And fast forward to now, it's MoQ."
+    },
+    {
+      "startSeconds": 234.26,
+      "endSeconds": 238.02,
+      "text": "RUSH in a lot of ways was a precursor to MoQ"
+    },
+    {
+      "startSeconds": 238.1,
+      "endSeconds": 241.745,
+      "text": "as we know it, at least internally at Meta. It's also QUIC-based,"
+    },
+    {
+      "startSeconds": 243.505,
+      "endSeconds": 247.985,
+      "text": "and we had a a lot of sort of long term..."
+    },
+    {
+      "startSeconds": 248.385,
+      "endSeconds": 248.945,
+      "text": "A"
+    },
+    {
+      "startSeconds": 249.345,
+      "endSeconds": 253.665,
+      "text": "lot of long term plans for it going forward, such as"
+    },
+    {
+      "startSeconds": 255.21,
+      "endSeconds": 257.21,
+      "text": "streaming over multiple QUIC streams,"
+    },
+    {
+      "startSeconds": 257.21,
+      "endSeconds": 260.33,
+      "text": "like a frame per stream or a GOP per stream and things like that."
+    },
+    {
+      "startSeconds": 260.33,
+      "endSeconds": 262.33,
+      "text": "Partial reliability was a large one."
+    },
+    {
+      "startSeconds": 263.53,
+      "endSeconds": 265.21,
+      "text": "We were planning on"
+    },
+    {
+      "startSeconds": 266.01,
+      "endSeconds": 268.97,
+      "text": "having a latency control knob that we can use to,"
+    },
+    {
+      "startSeconds": 269.175,
+      "endSeconds": 273.815,
+      "text": "you know, have trade-offs for quality versus the glass-to-glass latency."
+    },
+    {
+      "startSeconds": 274.935,
+      "endSeconds": 278.695,
+      "text": "A lot of those plans did not materialize, not because they were bad or"
+    },
+    {
+      "startSeconds": 280.935,
+      "endSeconds": 282.935,
+      "text": "wrong necessarily, but it's just"
+    },
+    {
+      "startSeconds": 283.55,
+      "endSeconds": 287.15,
+      "text": "didn't have time for that at the time because we were shipping HTTP/3"
+    },
+    {
+      "startSeconds": 287.15,
+      "endSeconds": 291.87,
+      "text": "and QUIC as well at scale, and a lot of engineering resources went"
+    },
+    {
+      "startSeconds": 291.87,
+      "endSeconds": 292.11,
+      "text": "there."
+    },
+    {
+      "startSeconds": 293.531,
+      "endSeconds": 298.011,
+      "text": "But we shipped it, and it served us for about eight, nine years, just fine."
+    },
+    {
+      "startSeconds": 299.752,
+      "endSeconds": 301.432,
+      "text": "All right. So for MoQ,"
+    },
+    {
+      "startSeconds": 301.832,
+      "endSeconds": 305.752,
+      "text": "it's been a few years internally at Meta and wider"
+    },
+    {
+      "startSeconds": 305.912,
+      "endSeconds": 310.072,
+      "text": "in the IETF community of development, and we decided to ship it somewhere."
+    },
+    {
+      "startSeconds": 311.432,
+      "endSeconds": 314.712,
+      "text": "One of the good things about MoQ"
+    },
+    {
+      "startSeconds": 314.712,
+      "endSeconds": 316.767,
+      "text": "is that it's an open standard."
+    },
+    {
+      "startSeconds": 317.007,
+      "endSeconds": 321.087,
+      "text": "Now Meta is in the position where we own both clients and servers,"
+    },
+    {
+      "startSeconds": 321.087,
+      "endSeconds": 322.847,
+      "text": "and we can do whatever we want technically."
+    },
+    {
+      "startSeconds": 322.927,
+      "endSeconds": 325.887,
+      "text": "Right? We can roll our own protocols."
+    },
+    {
+      "startSeconds": 326.127,
+      "endSeconds": 330.012,
+      "text": "They're bespoke and do whatever. Custom extensions,"
+    },
+    {
+      "startSeconds": 330.092,
+      "endSeconds": 333.932,
+      "text": "which we do a lot still. But there's still value"
+    },
+    {
+      "startSeconds": 334.652,
+      "endSeconds": 338.012,
+      "text": "in using something that's IETF track and"
+    },
+    {
+      "startSeconds": 338.412,
+      "endSeconds": 340.172,
+      "text": "with larger community involvement"
+    },
+    {
+      "startSeconds": 341.067,
+      "endSeconds": 342.507,
+      "text": "because there's always"
+    },
+    {
+      "startSeconds": 342.987,
+      "endSeconds": 346.747,
+      "text": "browsers and third party streaming from the stadiums and,"
+    },
+    {
+      "startSeconds": 346.747,
+      "endSeconds": 349.547,
+      "text": "you know, Taylor Swift concerts and things like that. And"
+    },
+    {
+      "startSeconds": 350.027,
+      "endSeconds": 350.827,
+      "text": "we"
+    },
+    {
+      "startSeconds": 352.427,
+      "endSeconds": 355.952,
+      "text": "would like to have all the goodness that we have internally"
+    },
+    {
+      "startSeconds": 356.752,
+      "endSeconds": 359.792,
+      "text": "to to extend to to the clients and users that do"
+    },
+    {
+      "startSeconds": 359.792,
+      "endSeconds": 363.152,
+      "text": "not have our apps and things like that. So we"
+    },
+    {
+      "startSeconds": 363.232,
+      "endSeconds": 368.192,
+      "text": "do love MoQ, and we really, really like the fact that it is an open standard."
+    },
+    {
+      "startSeconds": 369.987,
+      "endSeconds": 371.747,
+      "text": "Alright. Why Instagram Live?"
+    },
+    {
+      "startSeconds": 373.667,
+      "endSeconds": 377.747,
+      "text": "If we mentally go back to the slide where I showed the high level architecture,"
+    },
+    {
+      "startSeconds": 377.747,
+      "endSeconds": 380.387,
+      "text": "the broadcaster side where we shipped MoQ is just the beginning."
+    },
+    {
+      "startSeconds": 381.262,
+      "endSeconds": 385.662,
+      "text": "The overall live pipeline is pretty complex end to end,"
+    },
+    {
+      "startSeconds": 386.062,
+      "endSeconds": 388.302,
+      "text": "and could"
+    },
+    {
+      "startSeconds": 388.702,
+      "endSeconds": 393.022,
+      "text": "say, you know, I want to see MoQ end-to-end everywhere."
+    },
+    {
+      "startSeconds": 393.502,
+      "endSeconds": 394.142,
+      "text": "But"
+    },
+    {
+      "startSeconds": 395.137,
+      "endSeconds": 396.897,
+      "text": "because of the complexity of the systems,"
+    },
+    {
+      "startSeconds": 396.897,
+      "endSeconds": 399.777,
+      "text": "it's it's really hard to do to just put something"
+    },
+    {
+      "startSeconds": 400.257,
+      "endSeconds": 404.817,
+      "text": "as important as transport protocol everywhere at once. And"
+    },
+    {
+      "startSeconds": 405.137,
+      "endSeconds": 408.497,
+      "text": "our team at Meta, we we shipped a few protocols over the years."
+    },
+    {
+      "startSeconds": 409.932,
+      "endSeconds": 413.932,
+      "text": "And so if I had to call out one success criteria"
+    },
+    {
+      "startSeconds": 414.172,
+      "endSeconds": 417.292,
+      "text": "that allowed us to ship over the years,"
+    },
+    {
+      "startSeconds": 417.292,
+      "endSeconds": 419.692,
+      "text": "it's the sort of step-based approach."
+    },
+    {
+      "startSeconds": 419.692,
+      "endSeconds": 422.892,
+      "text": "Take a little part, put it in there, test drive it,"
+    },
+    {
+      "startSeconds": 422.892,
+      "endSeconds": 424.892,
+      "text": "see that things are good, weed out the bugs,"
+    },
+    {
+      "startSeconds": 425.437,
+      "endSeconds": 430.237,
+      "text": "and then proceed further. Scale, the broadcasting..."
+    },
+    {
+      "startSeconds": 430.237,
+      "endSeconds": 433.437,
+      "text": "The the ingest on on the..."
+    },
+    {
+      "startSeconds": 434.717,
+      "endSeconds": 435.997,
+      "text": "Sort of the whole time..."
+    },
+    {
+      "startSeconds": 436.477,
+      "endSeconds": 440.812,
+      "text": "The whole diagram is not the most complex. The egress,"
+    },
+    {
+      "startSeconds": 441.612,
+      "endSeconds": 445.212,
+      "text": "a lot more traffic by volume, you know, a lot more things involved."
+    },
+    {
+      "startSeconds": 446.412,
+      "endSeconds": 449.612,
+      "text": "And not not to belittle the ingest part,"
+    },
+    {
+      "startSeconds": 449.772,
+      "endSeconds": 453.467,
+      "text": "but it's small volumes of traffic, a little"
+    },
+    {
+      "startSeconds": 453.707,
+      "endSeconds": 456.587,
+      "text": "simpler, and so it was a perfect place sort of to"
+    },
+    {
+      "startSeconds": 456.907,
+      "endSeconds": 460.267,
+      "text": "test drive a new protocol. And we had RUSH in there, which we want to get rid of."
+    },
+    {
+      "startSeconds": 461.147,
+      "endSeconds": 463.067,
+      "text": "And then the clean baseline, basically,"
+    },
+    {
+      "startSeconds": 463.387,
+      "endSeconds": 466.912,
+      "text": "going back to RUSH again, we had years of experience running it,"
+    },
+    {
+      "startSeconds": 466.912,
+      "endSeconds": 468.592,
+      "text": "and it's a very similar protocol."
+    },
+    {
+      "startSeconds": 468.672,
+      "endSeconds": 472.832,
+      "text": "QUIC-based and has just like MoQ, the wire framing"
+    },
+    {
+      "startSeconds": 472.832,
+      "endSeconds": 477.952,
+      "text": "and its own protocol, you know, handshake setup things that runs."
+    },
+    {
+      "startSeconds": 478.032,
+      "endSeconds": 480.272,
+      "text": "So pretty similar, and we had a lot of data"
+    },
+    {
+      "startSeconds": 480.727,
+      "endSeconds": 482.967,
+      "text": "to compare it to when we shipped Media over QUIC."
+    },
+    {
+      "startSeconds": 484.807,
+      "endSeconds": 485.927,
+      "text": "All right. So"
+    },
+    {
+      "startSeconds": 486.967,
+      "endSeconds": 488.567,
+      "text": "this is kind of the the..."
+    },
+    {
+      "startSeconds": 489.047,
+      "endSeconds": 492.807,
+      "text": "Number zero is just sort of click baity, but it's directionally correct."
+    },
+    {
+      "startSeconds": 494.742,
+      "endSeconds": 498.422,
+      "text": "We can't ship something at Meta that degrades user experience"
+    },
+    {
+      "startSeconds": 499.222,
+      "endSeconds": 502.262,
+      "text": "and is optional at the same time. And"
+    },
+    {
+      "startSeconds": 503.862,
+      "endSeconds": 506.262,
+      "text": "by optional, I mean, there are some things that you have to ship,"
+    },
+    {
+      "startSeconds": 506.377,
+      "endSeconds": 508.057,
+      "text": "especially in, like, privacy and security."
+    },
+    {
+      "startSeconds": 508.057,
+      "endSeconds": 509.897,
+      "text": "They're not optional, and they would degrade, you know,"
+    },
+    {
+      "startSeconds": 509.897,
+      "endSeconds": 513.577,
+      "text": "latency and things like that a little, but that's fine because you get their"
+    },
+    {
+      "startSeconds": 513.817,
+      "endSeconds": 515.497,
+      "text": "security and privacy. So, like,"
+    },
+    {
+      "startSeconds": 517.497,
+      "endSeconds": 520.932,
+      "text": "post quantum crypto or Encrypted"
+    },
+    {
+      "startSeconds": 520.932,
+      "endSeconds": 524.692,
+      "text": "Client Hello and things like that. But for"
+    },
+    {
+      "startSeconds": 524.932,
+      "endSeconds": 528.132,
+      "text": "something like live streaming, it can just come in and say, hey."
+    },
+    {
+      "startSeconds": 528.132,
+      "endSeconds": 530.052,
+      "text": "I'm just swapping out the protocols,"
+    },
+    {
+      "startSeconds": 530.852,
+      "endSeconds": 531.332,
+      "text": "and, you know,"
+    },
+    {
+      "startSeconds": 532.707,
+      "endSeconds": 536.227,
+      "text": "we'll also degrade the user experience. So we just can't do that. And by the way,"
+    },
+    {
+      "startSeconds": 537.667,
+      "endSeconds": 539.587,
+      "text": "half of the things that our team does is,"
+    },
+    {
+      "startSeconds": 539.907,
+      "endSeconds": 543.507,
+      "text": "you know, there's all these protocol nerds and people working on networking."
+    },
+    {
+      "startSeconds": 544.147,
+      "endSeconds": 547.322,
+      "text": "And maybe for people looking outside for big companies, it's like,"
+    },
+    {
+      "startSeconds": 547.322,
+      "endSeconds": 549.722,
+      "text": "oh, you know, you get to do this cool thing and ship it."
+    },
+    {
+      "startSeconds": 549.962,
+      "endSeconds": 552.682,
+      "text": "But half of the battle is actually"
+    },
+    {
+      "startSeconds": 553.162,
+      "endSeconds": 554.362,
+      "text": "explaining to people"
+    },
+    {
+      "startSeconds": 554.602,
+      "endSeconds": 557.962,
+      "text": "what is the value of this new thing because not everybody in the product,"
+    },
+    {
+      "startSeconds": 557.962,
+      "endSeconds": 562.807,
+      "text": "for example, is as excited as you about new protocols like MoQ."
+    },
+    {
+      "startSeconds": 563.047,
+      "endSeconds": 567.527,
+      "text": "So you have to talk to people and explain the value and then and then ship."
+    },
+    {
+      "startSeconds": 569.847,
+      "endSeconds": 574.602,
+      "text": "But still, we cannot regress the user experience,"
+    },
+    {
+      "startSeconds": 574.682,
+      "endSeconds": 577.802,
+      "text": "and we have an internal A/B testing"
+    },
+    {
+      "startSeconds": 577.802,
+      "endSeconds": 581.082,
+      "text": "framework that allows us to run things at scale"
+    },
+    {
+      "startSeconds": 581.962,
+      "endSeconds": 585.482,
+      "text": "and get statistically significant data that we can derive conclusions from."
+    },
+    {
+      "startSeconds": 588.897,
+      "endSeconds": 591.137,
+      "text": "Shipping to production is hard in general."
+    },
+    {
+      "startSeconds": 592.017,
+      "endSeconds": 596.897,
+      "text": "And so, you know, you can have thousands of unit tests,"
+    },
+    {
+      "startSeconds": 596.977,
+      "endSeconds": 598.897,
+      "text": "hundreds of integration tests."
+    },
+    {
+      "startSeconds": 599.928,
+      "endSeconds": 602.728,
+      "text": "End to end test. It works on my phone. You can stream."
+    },
+    {
+      "startSeconds": 603.368,
+      "endSeconds": 607.048,
+      "text": "The minute you get into production, there's bugs."
+    },
+    {
+      "startSeconds": 607.608,
+      "endSeconds": 608.728,
+      "text": "And it's not like, you know,"
+    },
+    {
+      "startSeconds": 608.728,
+      "endSeconds": 611.608,
+      "text": "there's bad engineering and practices and stuff like that."
+    },
+    {
+      "startSeconds": 612.933,
+      "endSeconds": 614.213,
+      "text": "It's just that production"
+    },
+    {
+      "startSeconds": 614.853,
+      "endSeconds": 617.253,
+      "text": "is a hostile environment in the Internet."
+    },
+    {
+      "startSeconds": 617.413,
+      "endSeconds": 621.573,
+      "text": "There are phones out there that run, I don't know, ten years old Android systems."
+    },
+    {
+      "startSeconds": 621.813,
+      "endSeconds": 625.333,
+      "text": "There are networks out there where packet loss is 14%."
+    },
+    {
+      "startSeconds": 625.978,
+      "endSeconds": 629.258,
+      "text": "Like, what do you even do? And so"
+    },
+    {
+      "startSeconds": 630.538,
+      "endSeconds": 633.498,
+      "text": "you get into production, and that first lesson"
+    },
+    {
+      "startSeconds": 633.978,
+      "endSeconds": 638.378,
+      "text": "is is very valuable. That that first data, what doesn't work, what works."
+    },
+    {
+      "startSeconds": 638.698,
+      "endSeconds": 641.818,
+      "text": "And so this is exactly the sort of data that we"
+    },
+    {
+      "startSeconds": 642.073,
+      "endSeconds": 645.193,
+      "text": "getting with shipping Media over QUIC for Live ingest."
+    },
+    {
+      "startSeconds": 646.153,
+      "endSeconds": 648.633,
+      "text": "I'm saying here no regressions, but, like, one"
+    },
+    {
+      "startSeconds": 648.953,
+      "endSeconds": 652.953,
+      "text": "bit that is kind of funny I wanted to share before handing over to Aman is"
+    },
+    {
+      "startSeconds": 653.513,
+      "endSeconds": 656.633,
+      "text": "we started this experiment in the very beginning. Like, the one of the early ones,"
+    },
+    {
+      "startSeconds": 658.268,
+      "endSeconds": 661.308,
+      "text": "and we opened it up to fraction"
+    },
+    {
+      "startSeconds": 661.308,
+      "endSeconds": 663.948,
+      "text": "of single percentage of the users."
+    },
+    {
+      "startSeconds": 665.068,
+      "endSeconds": 668.908,
+      "text": "And we'll get a report right away back that somebody high level"
+    },
+    {
+      "startSeconds": 669.263,
+      "endSeconds": 674.303,
+      "text": "up in the company, think C-level. Apparently, they stream on Instagram, and,"
+    },
+    {
+      "startSeconds": 674.863,
+      "endSeconds": 679.503,
+      "text": "apparently, they had gotten into our A/B test, into the test group. And"
+    },
+    {
+      "startSeconds": 679.823,
+      "endSeconds": 684.543,
+      "text": "their stream is really, really bad, like potato quality. So we started looking,"
+    },
+    {
+      "startSeconds": 685.298,
+      "endSeconds": 688.898,
+      "text": "and what was happening is that the way the bug constituted itself,"
+    },
+    {
+      "startSeconds": 689.698,
+      "endSeconds": 692.338,
+      "text": "the person has started streaming in good networking conditions,"
+    },
+    {
+      "startSeconds": 692.338,
+      "endSeconds": 693.858,
+      "text": "like a few megabits per second"
+    },
+    {
+      "startSeconds": 694.338,
+      "endSeconds": 697.538,
+      "text": "of of bit rate. And then few seconds into the stream,"
+    },
+    {
+      "startSeconds": 697.538,
+      "endSeconds": 698.978,
+      "text": "it just drops on the floor, like,"
+    },
+    {
+      "startSeconds": 699.913,
+      "endSeconds": 703.833,
+      "text": "you know, 100 kilobits per second, something like that. And it's really bad."
+    },
+    {
+      "startSeconds": 703.833,
+      "endSeconds": 705.113,
+      "text": "Like, you get you get the stream."
+    },
+    {
+      "startSeconds": 705.113,
+      "endSeconds": 708.393,
+      "text": "Yes. But what can you do with it? You can't even make it worse."
+    },
+    {
+      "startSeconds": 709.193,
+      "endSeconds": 712.873,
+      "text": "We have this thing on the broadcaster on the phones that watches"
+    },
+    {
+      "startSeconds": 712.873,
+      "endSeconds": 716.238,
+      "text": "the buffering on the client and the networking conditions,"
+    },
+    {
+      "startSeconds": 716.238,
+      "endSeconds": 720.718,
+      "text": "and it modulates the bit rate accordingly so that you can get at least something out"
+    },
+    {
+      "startSeconds": 721.118,
+      "endSeconds": 726.078,
+      "text": "in in in bad networking conditions. And so that thing was dropping"
+    },
+    {
+      "startSeconds": 726.718,
+      "endSeconds": 731.313,
+      "text": "the bitrate on the floor. So I don't know if anybody in the audience wants to"
+    },
+    {
+      "startSeconds": 731.633,
+      "endSeconds": 734.433,
+      "text": "wager a guess what what the bug was."
+    },
+    {
+      "startSeconds": 735.953,
+      "endSeconds": 738.273,
+      "text": "Again, it starts streaming at"
+    },
+    {
+      "startSeconds": 738.673,
+      "endSeconds": 741.393,
+      "text": "a few megabits per second, then just drops and never recovers."
+    },
+    {
+      "startSeconds": 743.428,
+      "endSeconds": 746.148,
+      "text": "That's some protocol and traffic people"
+    },
+    {
+      "startSeconds": 747.348,
+      "endSeconds": 750.948,
+      "text": "had this experience at least once in their lifetime."
+    },
+    {
+      "startSeconds": 751.588,
+      "endSeconds": 753.348,
+      "text": "The answer is flow control."
+    },
+    {
+      "startSeconds": 753.748,
+      "endSeconds": 758.148,
+      "text": "It's always flow control. So flow control is the thing that allows you to"
+    },
+    {
+      "startSeconds": 758.533,
+      "endSeconds": 761.013,
+      "text": "control how much data you can have in flight"
+    },
+    {
+      "startSeconds": 761.173,
+      "endSeconds": 763.733,
+      "text": "for the peer so it doesn't overwhelm you."
+    },
+    {
+      "startSeconds": 764.053,
+      "endSeconds": 767.653,
+      "text": "And we forgot... Or there's a bad setting on the server on our edge"
+    },
+    {
+      "startSeconds": 768.053,
+      "endSeconds": 772.908,
+      "text": "that was setting that to 64 kilobytes, which is very suboptimal if the client"
+    },
+    {
+      "startSeconds": 772.908,
+      "endSeconds": 777.548,
+      "text": "is trying to stream a few megabits per second bit rate at the same time."
+    },
+    {
+      "startSeconds": 778.428,
+      "endSeconds": 782.828,
+      "text": "So, anyway, now I will hand over to Aman."
+    },
+    {
+      "startSeconds": 784.093,
+      "endSeconds": 786.093,
+      "text": "Okay. Thank you, Konstantin.",
+      "speaker": "Aman Sharma"
+    },
+    {
+      "startSeconds": 786.413,
+      "endSeconds": 788.733,
+      "text": "So now I'm going to go over the mapping"
+    },
+    {
+      "startSeconds": 788.733,
+      "endSeconds": 792.413,
+      "text": "of livestream data to MoQ-level constructs."
+    },
+    {
+      "startSeconds": 793.053,
+      "endSeconds": 797.453,
+      "text": "So to start with, we decided to go with something very simple,"
+    },
+    {
+      "startSeconds": 797.693,
+      "endSeconds": 801.368,
+      "text": "which is to just have one group and one subgroup."
+    },
+    {
+      "startSeconds": 802.328,
+      "endSeconds": 805.608,
+      "text": "So under the hood, this just looks like one"
+    },
+    {
+      "startSeconds": 806.248,
+      "endSeconds": 809.768,
+      "text": "single reliable QUIC stream that's conveying all of the data."
+    },
+    {
+      "startSeconds": 811.448,
+      "endSeconds": 813.448,
+      "text": "And the reason we decided to go ahead"
+    },
+    {
+      "startSeconds": 813.448,
+      "endSeconds": 816.753,
+      "text": "with this very simple design to begin with"
+    },
+    {
+      "startSeconds": 817.153,
+      "endSeconds": 821.313,
+      "text": "is to maintain parity with RUSH, which is what we had before."
+    },
+    {
+      "startSeconds": 822.353,
+      "endSeconds": 825.473,
+      "text": "And, also, one thing to keep in mind is that"
+    },
+    {
+      "startSeconds": 826.033,
+      "endSeconds": 829.633,
+      "text": "our livestream infrastructure as of today is fully reliable."
+    },
+    {
+      "startSeconds": 830.758,
+      "endSeconds": 832.918,
+      "text": "But in future, as we"
+    },
+    {
+      "startSeconds": 833.478,
+      "endSeconds": 837.558,
+      "text": "move to support use cases such as ultra low latency live streaming,"
+    },
+    {
+      "startSeconds": 837.958,
+      "endSeconds": 842.758,
+      "text": "we would likely make use of features such as having multiple subgroups,"
+    },
+    {
+      "startSeconds": 843.473,
+      "endSeconds": 847.393,
+      "text": "having delivery timeouts, and using datagrams."
+    },
+    {
+      "startSeconds": 851.233,
+      "endSeconds": 853.953,
+      "text": "Now as we proceeded with the migration,"
+    },
+    {
+      "startSeconds": 854.033,
+      "endSeconds": 856.513,
+      "text": "we wanted to make sure that we did it in a more"
+    },
+    {
+      "startSeconds": 856.513,
+      "endSeconds": 859.458,
+      "text": "piecewise way so as to minimize disruption"
+    },
+    {
+      "startSeconds": 860.338,
+      "endSeconds": 863.218,
+      "text": "and to also ensure that any bugs that came"
+    },
+    {
+      "startSeconds": 863.218,
+      "endSeconds": 866.338,
+      "text": "up would be easier to narrow down."
+    },
+    {
+      "startSeconds": 867.938,
+      "endSeconds": 871.458,
+      "text": "So to give you an overview of our live streaming infrastructure,"
+    },
+    {
+      "startSeconds": 872.093,
+      "endSeconds": 877.213,
+      "text": "when someone starts a live stream, that data goes to an edge server,"
+    },
+    {
+      "startSeconds": 878.253,
+      "endSeconds": 879.933,
+      "text": "and the edge server"
+    },
+    {
+      "startSeconds": 880.173,
+      "endSeconds": 884.173,
+      "text": "writes the ingest data in the form of RUSH frames to a storage."
+    },
+    {
+      "startSeconds": 885.421,
+      "endSeconds": 890.381,
+      "text": "And the live back end, which is responsible for transcoding and distribution,"
+    },
+    {
+      "startSeconds": 890.541,
+      "endSeconds": 892.141,
+      "text": "reads from that storage."
+    },
+    {
+      "startSeconds": 894.649,
+      "endSeconds": 898.329,
+      "text": "As a first step, we decided to change"
+    },
+    {
+      "startSeconds": 898.329,
+      "endSeconds": 902.249,
+      "text": "the app-to-edge hop to use MoQ,"
+    },
+    {
+      "startSeconds": 903.209,
+      "endSeconds": 907.049,
+      "text": "and we added in a small translation layer"
+    },
+    {
+      "startSeconds": 907.049,
+      "endSeconds": 910.654,
+      "text": "in our edge servers that takes in MoQ objects"
+    },
+    {
+      "startSeconds": 910.654,
+      "endSeconds": 915.214,
+      "text": "and converts them to RUSH frames and puts them in storage."
+    },
+    {
+      "startSeconds": 915.854,
+      "endSeconds": 919.694,
+      "text": "And this ensured that the live back end could"
+    },
+    {
+      "startSeconds": 920.174,
+      "endSeconds": 921.934,
+      "text": "read data from the storage"
+    },
+    {
+      "startSeconds": 922.329,
+      "endSeconds": 925.609,
+      "text": "in the RUSH format and proceed as before."
+    },
+    {
+      "startSeconds": 927.689,
+      "endSeconds": 931.929,
+      "text": "Our eventual goal though would be to get rid of the translation"
+    },
+    {
+      "startSeconds": 931.929,
+      "endSeconds": 936.089,
+      "text": "layer so that the objects are not stored in the RUSH format."
+    },
+    {
+      "startSeconds": 940.454,
+      "endSeconds": 941.094,
+      "text": "Now"
+    },
+    {
+      "startSeconds": 941.574,
+      "endSeconds": 945.414,
+      "text": "anyone who has run a large QUIC deployment knows"
+    },
+    {
+      "startSeconds": 945.414,
+      "endSeconds": 948.774,
+      "text": "that there are some ISPs who don't like QUIC."
+    },
+    {
+      "startSeconds": 949.254,
+      "endSeconds": 953.494,
+      "text": "So if you look at Meta's user to edge traffic,"
+    },
+    {
+      "startSeconds": 954.269,
+      "endSeconds": 958.429,
+      "text": "the share of HTTP/3 traffic is in the 90s, and"
+    },
+    {
+      "startSeconds": 959.149,
+      "endSeconds": 963.309,
+      "text": "the reason it's not 100 is that there are some ISPs that block QUIC."
+    },
+    {
+      "startSeconds": 964.029,
+      "endSeconds": 967.229,
+      "text": "So we needed to make sure that we had a strong TCP fallback story."
+    },
+    {
+      "startSeconds": 968.414,
+      "endSeconds": 971.614,
+      "text": "And what we decided to go ahead with was QMUX."
+    },
+    {
+      "startSeconds": 972.414,
+      "endSeconds": 975.694,
+      "text": "Now for those of you who are not familiar with QMUX,"
+    },
+    {
+      "startSeconds": 976.014,
+      "endSeconds": 980.014,
+      "text": "it's an IETF draft that describes a mapping"
+    },
+    {
+      "startSeconds": 980.489,
+      "endSeconds": 985.209,
+      "text": "of QUIC level constructs, such as frames and streams and datagrams"
+    },
+    {
+      "startSeconds": 985.209,
+      "endSeconds": 987.849,
+      "text": "onto a single reliable TCP connection."
+    },
+    {
+      "startSeconds": 990.489,
+      "endSeconds": 994.889,
+      "text": "Now with this fallback in place, we still wanted to make sure that"
+    },
+    {
+      "startSeconds": 994.889,
+      "endSeconds": 996.844,
+      "text": "QUIC won most of the time,"
+    },
+    {
+      "startSeconds": 997.644,
+      "endSeconds": 1002.444,
+      "text": "and we accomplished this by giving the TCP connection a bit of a delay."
+    },
+    {
+      "startSeconds": 1002.844,
+      "endSeconds": 1007.804,
+      "text": "So that made it more likely that QUIC would win in a race between the two."
+    },
+    {
+      "startSeconds": 1011.059,
+      "endSeconds": 1013.059,
+      "text": "Okay. Now I'm going to talk about"
+    },
+    {
+      "startSeconds": 1013.619,
+      "endSeconds": 1017.139,
+      "text": "some of our initial experiments and how we got this to production."
+    },
+    {
+      "startSeconds": 1018.099,
+      "endSeconds": 1022.259,
+      "text": "So the seed for this project was a hackathon demo"
+    },
+    {
+      "startSeconds": 1022.594,
+      "endSeconds": 1024.834,
+      "text": "in March 2025"
+    },
+    {
+      "startSeconds": 1025.314,
+      "endSeconds": 1028.194,
+      "text": "in which we had an AWS instance"
+    },
+    {
+      "startSeconds": 1028.194,
+      "endSeconds": 1031.234,
+      "text": "on which we spun up a MoQ relay,"
+    },
+    {
+      "startSeconds": 1032.194,
+      "endSeconds": 1036.914,
+      "text": "and we then pointed an Android phone at the relay"
+    },
+    {
+      "startSeconds": 1037.379,
+      "endSeconds": 1040.179,
+      "text": "and sent one audio track and one video track."
+    },
+    {
+      "startSeconds": 1041.059,
+      "endSeconds": 1044.019,
+      "text": "In parallel, we also pointed a browser"
+    },
+    {
+      "startSeconds": 1044.019,
+      "endSeconds": 1047.139,
+      "text": "at the relay and we were able to see the livestream."
+    },
+    {
+      "startSeconds": 1049.139,
+      "endSeconds": 1054.224,
+      "text": "Then a few months later, we ran another experiment in which we"
+    },
+    {
+      "startSeconds": 1054.384,
+      "endSeconds": 1056.624,
+      "text": "spun up an Edge server"
+    },
+    {
+      "startSeconds": 1057.024,
+      "endSeconds": 1060.384,
+      "text": "and we sent it Livestream ingest data,"
+    },
+    {
+      "startSeconds": 1061.024,
+      "endSeconds": 1063.184,
+      "text": "and we were able to see the Livestream."
+    },
+    {
+      "startSeconds": 1065.099,
+      "endSeconds": 1069.019,
+      "text": "And then we moved on to doing some public A/B tests,"
+    },
+    {
+      "startSeconds": 1069.099,
+      "endSeconds": 1073.019,
+      "text": "and, we also rolled it out further to the public."
+    },
+    {
+      "startSeconds": 1073.979,
+      "endSeconds": 1074.459,
+      "text": "And,"
+    },
+    {
+      "startSeconds": 1075.019,
+      "endSeconds": 1076.059,
+      "text": "at this point,"
+    },
+    {
+      "startSeconds": 1076.939,
+      "endSeconds": 1079.659,
+      "text": "we were doing something very simple,"
+    },
+    {
+      "startSeconds": 1079.899,
+      "endSeconds": 1082.514,
+      "text": "which is just encapsulating"
+    },
+    {
+      "startSeconds": 1082.514,
+      "endSeconds": 1084.514,
+      "text": "RUSH frames within MoQ."
+    },
+    {
+      "startSeconds": 1085.954,
+      "endSeconds": 1089.634,
+      "text": "But then later on, we moved on to"
+    },
+    {
+      "startSeconds": 1089.794,
+      "endSeconds": 1092.834,
+      "text": "a more MoQ-native format"
+    },
+    {
+      "startSeconds": 1092.834,
+      "endSeconds": 1095.554,
+      "text": "for conveying the livestream data that"
+    },
+    {
+      "startSeconds": 1096.339,
+      "endSeconds": 1098.419,
+      "text": "didn't involve any RUSH framing."
+    },
+    {
+      "startSeconds": 1099.859,
+      "endSeconds": 1104.099,
+      "text": "And by August 2026, we had rolled this out to"
+    },
+    {
+      "startSeconds": 1104.579,
+      "endSeconds": 1106.819,
+      "text": "both Instagram and Facebook."
+    },
+    {
+      "startSeconds": 1108.739,
+      "endSeconds": 1110.979,
+      "text": "So now"
+    },
+    {
+      "startSeconds": 1110.979,
+      "endSeconds": 1114.694,
+      "text": "if you start an Instagram or a Facebook Live stream,"
+    },
+    {
+      "startSeconds": 1114.694,
+      "endSeconds": 1116.854,
+      "text": "that's going to go over MoQ"
+    },
+    {
+      "startSeconds": 1117.814,
+      "endSeconds": 1122.454,
+      "text": "because this project has been fully rolled out. And,"
+    },
+    {
+      "startSeconds": 1122.934,
+      "endSeconds": 1125.229,
+      "text": "this means that every single day,"
+    },
+    {
+      "startSeconds": 1125.229,
+      "endSeconds": 1129.069,
+      "text": "we have millions of streams that go over MoQ."
+    }
+  ]
+}

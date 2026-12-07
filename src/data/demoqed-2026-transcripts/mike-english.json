@@ -1,0 +1,1281 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction",
+      "summary": "Mike English skips talking about Cloudflare’s global MoQ relay and introduces amateur (ham) radio."
+    },
+    {
+      "startSeconds": 56.8,
+      "title": "How radio and the spectrum work",
+      "summary": "Electromagnetism, antennas, visible light versus radio waves, and how spectrum allocations carve out amateur bands."
+    },
+    {
+      "startSeconds": 215.8,
+      "title": "What amateur radio is (and isn't)",
+      "summary": "Early history from Marconi and the ARRL, FCC Part 97 rules, why amateur radio bans encryption and business use, and US license classes."
+    },
+    {
+      "startSeconds": 419,
+      "title": "HF, VHF/UHF, and repeaters",
+      "summary": "How HF bounces off the ionosphere for global reach while VHF/UHF handheld transceivers rely on line of sight and repeaters."
+    },
+    {
+      "startSeconds": 581.8,
+      "title": "Inside the hobby: QRP, digimodes, and FT8",
+      "summary": "What operators talk about, the breadth of amateur radio sub-hobbies, Q codes, low-power DXing, and FT8."
+    },
+    {
+      "startSeconds": 683.5,
+      "title": "Bringing SDR to MoQ with Chicane",
+      "summary": "Comparing HTTP with MoQ subscriptions, remote KiwiSDR contention, inspiration from ka9q-radio, and building Chicane on a $30 RTL-SDR."
+    },
+    {
+      "startSeconds": 817.9,
+      "title": "Tracks, lazy decoding, and MoQ relays",
+      "summary": "Chaining MoQ tracks with on-demand lazy evaluation, fanning out through Cloudflare’s public relay, counting listeners with SUBSCRIBE_NAMESPACE, and experimental CW decoding."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 9.68,
+      "endSeconds": 12.8,
+      "text": "Hi. I'm Mike English. I am—"
+    },
+    {
+      "startSeconds": 14.4,
+      "endSeconds": 19.575,
+      "text": "I am \"Head of MoQ\" and a Principal Systems Engineer at Cloudflare."
+    },
+    {
+      "startSeconds": 21.655,
+      "endSeconds": 25.015,
+      "text": "And one thing that I could talk about is"
+    },
+    {
+      "startSeconds": 25.255,
+      "endSeconds": 26.935,
+      "text": "what we built at Cloudflare."
+    },
+    {
+      "startSeconds": 27.495,
+      "endSeconds": 31.095,
+      "text": "So we built a MoQ relay service that runs across Cloudflare's"
+    },
+    {
+      "startSeconds": 31.095,
+      "endSeconds": 36.27,
+      "text": "entire network on every host and every colo in more than 330"
+    },
+    {
+      "startSeconds": 36.27,
+      "endSeconds": 37.71,
+      "text": "cities around the world."
+    },
+    {
+      "startSeconds": 38.43,
+      "endSeconds": 40.75,
+      "text": "So I could have talked about that today,"
+    },
+    {
+      "startSeconds": 40.75,
+      "endSeconds": 42.67,
+      "text": "but that's not what I'm going to talk about."
+    },
+    {
+      "startSeconds": 45.325,
+      "endSeconds": 46.925,
+      "text": "I'm gonna talk about ham radio"
+    },
+    {
+      "startSeconds": 49.085,
+      "endSeconds": 52.045,
+      "text": "or more formally, amateur radio."
+    },
+    {
+      "startSeconds": 52.925,
+      "endSeconds": 57.565,
+      "text": "So there's two words there. Let's break it down. First, radio."
+    },
+    {
+      "startSeconds": 59.13,
+      "endSeconds": 64.17,
+      "text": "So as you may know, radio is one portion of the electromagnetic spectrum."
+    },
+    {
+      "startSeconds": 64.89,
+      "endSeconds": 67.61,
+      "text": "What do we mean by electromagnetic?"
+    },
+    {
+      "startSeconds": 68.17,
+      "endSeconds": 71.37,
+      "text": "Well, if you've ever moved a magnet through a coil of wire,"
+    },
+    {
+      "startSeconds": 72.565,
+      "endSeconds": 75.605,
+      "text": "well, you know, science experiment that you might have done as a kid"
+    },
+    {
+      "startSeconds": 76.005,
+      "endSeconds": 77.845,
+      "text": "and seen it push current,"
+    },
+    {
+      "startSeconds": 79.285,
+      "endSeconds": 80.805,
+      "text": "then you've seen it in action."
+    },
+    {
+      "startSeconds": 80.805,
+      "endSeconds": 84.405,
+      "text": "Or if you've ever, you know, built an electromagnet by"
+    },
+    {
+      "startSeconds": 84.91,
+      "endSeconds": 88.59,
+      "text": "running some current through a wire to create a magnet."
+    },
+    {
+      "startSeconds": 89.23,
+      "endSeconds": 92.03,
+      "text": "It works both ways. These things are coupled."
+    },
+    {
+      "startSeconds": 92.27,
+      "endSeconds": 92.83,
+      "text": "So you get"
+    },
+    {
+      "startSeconds": 94.35,
+      "endSeconds": 98.27,
+      "text": "an electric field and a magnetic field, kind of going back and forth,"
+    },
+    {
+      "startSeconds": 98.455,
+      "endSeconds": 102.615,
+      "text": "and you can get waves that travel off on their own at the speed of light."
+    },
+    {
+      "startSeconds": 105.335,
+      "endSeconds": 110.375,
+      "text": "So an antenna is a conductor, that"
+    },
+    {
+      "startSeconds": 110.63,
+      "endSeconds": 114.87,
+      "text": "is basically shaped to make that trade efficiently."
+    },
+    {
+      "startSeconds": 115.27,
+      "endSeconds": 119.03,
+      "text": "So you put current into it, and you get"
+    },
+    {
+      "startSeconds": 121.43,
+      "endSeconds": 122.95,
+      "text": "radio waves out of it. You know?"
+    },
+    {
+      "startSeconds": 124.625,
+      "endSeconds": 129.505,
+      "text": "Or you let a wave rush over it, and it induces a small amount of current."
+    },
+    {
+      "startSeconds": 130.065,
+      "endSeconds": 133.665,
+      "text": "So it goes both ways. And"
+    },
+    {
+      "startSeconds": 134.785,
+      "endSeconds": 137.665,
+      "text": "once you get into this a little bit, you start to realize that, like,"
+    },
+    {
+      "startSeconds": 138.21,
+      "endSeconds": 141.17,
+      "text": "most conductors are antennas,"
+    },
+    {
+      "startSeconds": 141.49,
+      "endSeconds": 145.41,
+      "text": "and you need to be aware of that sometimes, especially if you have, like,"
+    },
+    {
+      "startSeconds": 146.85,
+      "endSeconds": 149.25,
+      "text": "you know, very high frequency signals and you've"
+    },
+    {
+      "startSeconds": 149.25,
+      "endSeconds": 151.33,
+      "text": "got small traces on the circuit board."
+    },
+    {
+      "startSeconds": 152.21,
+      "endSeconds": 157.255,
+      "text": "You might just have created an antenna that's going to cause problems for you."
+    },
+    {
+      "startSeconds": 160.055,
+      "endSeconds": 164.135,
+      "text": "So we usually think of these electromagnetic signals as invisible,"
+    },
+    {
+      "startSeconds": 166.45,
+      "endSeconds": 170.45,
+      "text": "Yet visible light is part of the spectrum."
+    },
+    {
+      "startSeconds": 170.69,
+      "endSeconds": 173.25,
+      "text": "So that's a portion of it that we can"
+    },
+    {
+      "startSeconds": 173.25,
+      "endSeconds": 176.13,
+      "text": "detect directly with receptors in our eyes."
+    },
+    {
+      "startSeconds": 176.53,
+      "endSeconds": 177.57,
+      "text": "Radio"
+    },
+    {
+      "startSeconds": 177.57,
+      "endSeconds": 179.17,
+      "text": "is the same stuff,"
+    },
+    {
+      "startSeconds": 180.185,
+      "endSeconds": 182.025,
+      "text": "just with much longer waves."
+    },
+    {
+      "startSeconds": 183.145,
+      "endSeconds": 185.385,
+      "text": "And side note, if there are any, like,"
+    },
+    {
+      "startSeconds": 185.385,
+      "endSeconds": 188.425,
+      "text": "color science people or colorists in the room,"
+    },
+    {
+      "startSeconds": 188.905,
+      "endSeconds": 192.825,
+      "text": "I would like to talk to you afterwards. I have some questions about metamers."
+    },
+    {
+      "startSeconds": 196.49,
+      "endSeconds": 200.97,
+      "text": "Okay. Because the spectrum is shared and finite,"
+    },
+    {
+      "startSeconds": 201.61,
+      "endSeconds": 205.69,
+      "text": "it's divided up by international treaties and national rules."
+    },
+    {
+      "startSeconds": 206.57,
+      "endSeconds": 209.735,
+      "text": "This is the US allocation chart."
+    },
+    {
+      "startSeconds": 210.215,
+      "endSeconds": 214.375,
+      "text": "So scattered over it, there are slices carved out for amateurs."
+    },
+    {
+      "startSeconds": 215.815,
+      "endSeconds": 217.415,
+      "text": "So what's the amateur part?"
+    },
+    {
+      "startSeconds": 218.215,
+      "endSeconds": 220.935,
+      "text": "Amateurs have been around almost as long as radio itself."
+    },
+    {
+      "startSeconds": 221.99,
+      "endSeconds": 224.95,
+      "text": "So the licensing started with the Radio"
+    },
+    {
+      "startSeconds": 224.95,
+      "endSeconds": 228.31,
+      "text": "Act of 1912 after the Titanic."
+    },
+    {
+      "startSeconds": 228.87,
+      "endSeconds": 231.35,
+      "text": "And two years later, Hiram Percy Maxim—"
+    },
+    {
+      "startSeconds": 231.91,
+      "endSeconds": 234.55,
+      "text": "he couldn't reach a friend who was, like, 30 miles away,"
+    },
+    {
+      "startSeconds": 234.55,
+      "endSeconds": 237.75,
+      "text": "and so he had another amateur relay a message"
+    },
+    {
+      "startSeconds": 239.105,
+      "endSeconds": 241.745,
+      "text": "and went on to found the amateur"
+    },
+    {
+      "startSeconds": 241.985,
+      "endSeconds": 244.305,
+      "text": "radio relay league."
+    },
+    {
+      "startSeconds": 245.505,
+      "endSeconds": 247.505,
+      "text": "Hold on to that word relay."
+    },
+    {
+      "startSeconds": 249.905,
+      "endSeconds": 251.505,
+      "text": "So today in the US,"
+    },
+    {
+      "startSeconds": 252.04,
+      "endSeconds": 256.2,
+      "text": "the amateur service is governed by Part 97 of the FCC's rules."
+    },
+    {
+      "startSeconds": 257.08,
+      "endSeconds": 258.76,
+      "text": "So here's how it's defined."
+    },
+    {
+      "startSeconds": 259.24,
+      "endSeconds": 263.32,
+      "text": "A radiocommunication service for the purpose of self-training,"
+    },
+    {
+      "startSeconds": 263.64,
+      "endSeconds": 264.84,
+      "text": "intercommunication,"
+    },
+    {
+      "startSeconds": 264.92,
+      "endSeconds": 269.175,
+      "text": "and technical investigations carried out by amateurs"
+    },
+    {
+      "startSeconds": 269.575,
+      "endSeconds": 272.375,
+      "text": "that is duly authorized persons"
+    },
+    {
+      "startSeconds": 272.695,
+      "endSeconds": 275.975,
+      "text": "interested in radio technique solely"
+    },
+    {
+      "startSeconds": 275.975,
+      "endSeconds": 280.455,
+      "text": "with a personal aim and without pecuniary interest. So"
+    },
+    {
+      "startSeconds": 281.2,
+      "endSeconds": 284.0,
+      "text": "doing it just for fun because you're interested in it."
+    },
+    {
+      "startSeconds": 284.4,
+      "endSeconds": 288.64,
+      "text": "And I think it's super cool that that's a thing that's in the federal code."
+    },
+    {
+      "startSeconds": 291.047,
+      "endSeconds": 295.927,
+      "text": "And there are similar things. This is, you know, based on ITU radio regulations."
+    },
+    {
+      "startSeconds": 295.927,
+      "endSeconds": 298.727,
+      "text": "So, like, other countries all around the world have the same,"
+    },
+    {
+      "startSeconds": 299.047,
+      "endSeconds": 300.887,
+      "text": "amateur service carve-outs."
+    },
+    {
+      "startSeconds": 302.706,
+      "endSeconds": 307.666,
+      "text": "Let's talk about what it isn't because there are some misconceptions."
+    },
+    {
+      "startSeconds": 308.626,
+      "endSeconds": 311.746,
+      "text": "So amateur radio is not for playing music."
+    },
+    {
+      "startSeconds": 311.746,
+      "endSeconds": 313.986,
+      "text": "If you wanna, like, play some music for your friends,"
+    },
+    {
+      "startSeconds": 314.971,
+      "endSeconds": 317.691,
+      "text": "you should find a local community radio"
+    },
+    {
+      "startSeconds": 317.691,
+      "endSeconds": 320.491,
+      "text": "station and consider volunteering as a DJ."
+    },
+    {
+      "startSeconds": 322.011,
+      "endSeconds": 324.011,
+      "text": "Amateur radio is not for business."
+    },
+    {
+      "startSeconds": 324.011,
+      "endSeconds": 328.171,
+      "text": "It's not for any kind of encrypted communications."
+    },
+    {
+      "startSeconds": 329.876,
+      "endSeconds": 331.156,
+      "text": "Encryption is great."
+    },
+    {
+      "startSeconds": 332.196,
+      "endSeconds": 335.156,
+      "text": "We love encryption. QUIC requires it,"
+    },
+    {
+      "startSeconds": 335.636,
+      "endSeconds": 338.916,
+      "text": "but it's actually kind of fun to have this little carve-out"
+    },
+    {
+      "startSeconds": 338.916,
+      "endSeconds": 342.836,
+      "text": "where there's a portion of spectrum where it's, like, mandated by law"
+    },
+    {
+      "startSeconds": 343.181,
+      "endSeconds": 345.981,
+      "text": "that it has to be, like, plaintext signals."
+    },
+    {
+      "startSeconds": 347.741,
+      "endSeconds": 350.701,
+      "text": "You can see everything that's happening. It's kind of fun."
+    },
+    {
+      "startSeconds": 352.221,
+      "endSeconds": 355.581,
+      "text": "Also, the amateur radio service licenses operators,"
+    },
+    {
+      "startSeconds": 356.116,
+      "endSeconds": 359.796,
+      "text": "not devices, which is different than a lot of the other,"
+    },
+    {
+      "startSeconds": 360.036,
+      "endSeconds": 361.396,
+      "text": "spectrum allocation."
+    },
+    {
+      "startSeconds": 361.876,
+      "endSeconds": 366.996,
+      "text": "So if you know the rules and you're, you know, an authorized amateur operator,"
+    },
+    {
+      "startSeconds": 367.556,
+      "endSeconds": 370.836,
+      "text": "you can even build your own transmitter. You know, you can"
+    },
+    {
+      "startSeconds": 371.271,
+      "endSeconds": 373.751,
+      "text": "make it out of whatever, scrap some metal, and,"
+    },
+    {
+      "startSeconds": 373.751,
+      "endSeconds": 376.391,
+      "text": "you know, just just make stuff. It's cool."
+    },
+    {
+      "startSeconds": 378.391,
+      "endSeconds": 382.071,
+      "text": "So speaking of licensing, there are three license classes in the US today."
+    },
+    {
+      "startSeconds": 382.071,
+      "endSeconds": 384.311,
+      "text": "There's Technician, General, and Amateur Extra."
+    },
+    {
+      "startSeconds": 385.286,
+      "endSeconds": 389.766,
+      "text": "And, basically, you go, you take a multiple-choice exam that's"
+    },
+    {
+      "startSeconds": 390.166,
+      "endSeconds": 393.926,
+      "text": "given by volunteers. There used to be a Morse code requirement."
+    },
+    {
+      "startSeconds": 394.646,
+      "endSeconds": 397.126,
+      "text": "That went away in 2007,"
+    },
+    {
+      "startSeconds": 397.126,
+      "endSeconds": 400.241,
+      "text": "so it's fairly easy to get licensed if you"
+    },
+    {
+      "startSeconds": 400.241,
+      "endSeconds": 402.801,
+      "text": "are okay studying up on all the material."
+    },
+    {
+      "startSeconds": 404.241,
+      "endSeconds": 407.281,
+      "text": "Technician mostly covers VHF and UHF"
+    },
+    {
+      "startSeconds": 407.601,
+      "endSeconds": 410.641,
+      "text": "with very limited privileges on HF."
+    },
+    {
+      "startSeconds": 411.506,
+      "endSeconds": 413.986,
+      "text": "And then you get to, like, the General class,"
+    },
+    {
+      "startSeconds": 413.986,
+      "endSeconds": 418.786,
+      "text": "and you can access most of HF, and then Extra gives you a little bit more."
+    },
+    {
+      "startSeconds": 419.826,
+      "endSeconds": 423.106,
+      "text": "But what do we mean by, like, VHF, UHF, et cetera?"
+    },
+    {
+      "startSeconds": 423.426,
+      "endSeconds": 424.786,
+      "text": "If you remember the"
+    },
+    {
+      "startSeconds": 425.301,
+      "endSeconds": 429.781,
+      "text": "the spectrum that we looked at a second ago, they're different frequencies."
+    },
+    {
+      "startSeconds": 430.101,
+      "endSeconds": 432.581,
+      "text": "And these different frequencies behave differently."
+    },
+    {
+      "startSeconds": 433.141,
+      "endSeconds": 436.021,
+      "text": "They interact differently with the world around them. So"
+    },
+    {
+      "startSeconds": 438.036,
+      "endSeconds": 441.236,
+      "text": "shorter wavelengths mean higher frequency. And"
+    },
+    {
+      "startSeconds": 443.076,
+      "endSeconds": 445.796,
+      "text": "certain frequencies, the HF frequencies,"
+    },
+    {
+      "startSeconds": 445.796,
+      "endSeconds": 449.156,
+      "text": "which are lower than the VHF,"
+    },
+    {
+      "startSeconds": 449.156,
+      "endSeconds": 451.876,
+      "text": "so high frequency versus very high frequency"
+    },
+    {
+      "startSeconds": 452.981,
+      "endSeconds": 454.581,
+      "text": "or ultra high frequency."
+    },
+    {
+      "startSeconds": 455.941,
+      "endSeconds": 458.421,
+      "text": "The HF frequencies actually have this interesting"
+    },
+    {
+      "startSeconds": 458.421,
+      "endSeconds": 462.421,
+      "text": "property where they can interact with the ionosphere."
+    },
+    {
+      "startSeconds": 462.581,
+      "endSeconds": 466.341,
+      "text": "So the solar wind is kind of like washing over the earth all the time,"
+    },
+    {
+      "startSeconds": 466.556,
+      "endSeconds": 469.436,
+      "text": "charging up the upper atmosphere, and,"
+    },
+    {
+      "startSeconds": 470.156,
+      "endSeconds": 475.116,
+      "text": "you know, creating this layer where there are these ionized particles. And,"
+    },
+    {
+      "startSeconds": 476.236,
+      "endSeconds": 479.756,
+      "text": "these certain frequencies of radio waves, when they encounter that layer,"
+    },
+    {
+      "startSeconds": 480.156,
+      "endSeconds": 482.396,
+      "text": "they get bent back down towards the earth,"
+    },
+    {
+      "startSeconds": 482.981,
+      "endSeconds": 486.261,
+      "text": "and you can end up kind of having these signals bounce around,"
+    },
+    {
+      "startSeconds": 486.661,
+      "endSeconds": 489.061,
+      "text": "and you can communicate all the way around the world."
+    },
+    {
+      "startSeconds": 489.301,
+      "endSeconds": 493.781,
+      "text": "So it depends a lot on on conditions, so, like, where the sun is shining"
+    },
+    {
+      "startSeconds": 494.101,
+      "endSeconds": 497.936,
+      "text": "and, like, what the solar wind has contained lately and, like, people..."
+    },
+    {
+      "startSeconds": 497.936,
+      "endSeconds": 499.456,
+      "text": "There's a whole, like, field of, like,"
+    },
+    {
+      "startSeconds": 499.456,
+      "endSeconds": 502.976,
+      "text": "space weather where people, like, you know, track this stuff. But"
+    },
+    {
+      "startSeconds": 503.696,
+      "endSeconds": 505.936,
+      "text": "there's a lot that you can do with HF"
+    },
+    {
+      "startSeconds": 506.016,
+      "endSeconds": 509.296,
+      "text": "in terms of long-distance communication that's very fun."
+    },
+    {
+      "startSeconds": 510.601,
+      "endSeconds": 514.121,
+      "text": "You can picture in your head a walkie-talkie."
+    },
+    {
+      "startSeconds": 514.521,
+      "endSeconds": 518.281,
+      "text": "There's a similar thing that hams call an HT,"
+    },
+    {
+      "startSeconds": 518.281,
+      "endSeconds": 519.801,
+      "text": "a handheld transceiver."
+    },
+    {
+      "startSeconds": 520.681,
+      "endSeconds": 524.361,
+      "text": "It looks a lot like a walkie-talkie, and it functions a lot like a walkie-talkie."
+    },
+    {
+      "startSeconds": 525.616,
+      "endSeconds": 529.136,
+      "text": "They operate in the VHF or UHF range,"
+    },
+    {
+      "startSeconds": 529.456,
+      "endSeconds": 532.416,
+      "text": "and those signals do not bounce off the ionosphere."
+    },
+    {
+      "startSeconds": 532.416,
+      "endSeconds": 533.536,
+      "text": "They go straight through it."
+    },
+    {
+      "startSeconds": 533.536,
+      "endSeconds": 537.711,
+      "text": "So you basically only have line-of-sight communication,"
+    },
+    {
+      "startSeconds": 537.711,
+      "endSeconds": 540.671,
+      "text": "and when the curvature of the earth gets in the way, you..."
+    },
+    {
+      "startSeconds": 540.671,
+      "endSeconds": 543.471,
+      "text": "You're out of luck. So you can communicate a mile or two,"
+    },
+    {
+      "startSeconds": 544.351,
+      "endSeconds": 547.951,
+      "text": "and not much further. So"
+    },
+    {
+      "startSeconds": 548.511,
+      "endSeconds": 553.376,
+      "text": "Hams do use these types of transceivers and do use these frequencies,"
+    },
+    {
+      "startSeconds": 553.456,
+      "endSeconds": 558.176,
+      "text": "but they usually use them in conjunction with what's called a repeater."
+    },
+    {
+      "startSeconds": 558.416,
+      "endSeconds": 561.776,
+      "text": "And so you basically put a transceiver and"
+    },
+    {
+      "startSeconds": 561.936,
+      "endSeconds": 565.056,
+      "text": "antenna or a set of antennas up on something tall,"
+    },
+    {
+      "startSeconds": 565.981,
+      "endSeconds": 569.021,
+      "text": "and then you can get line-of-sight to that and from that,"
+    },
+    {
+      "startSeconds": 569.021,
+      "endSeconds": 570.701,
+      "text": "you know, across a wide area."
+    },
+    {
+      "startSeconds": 570.781,
+      "endSeconds": 573.661,
+      "text": "And that can cover, you know, a city or a region."
+    },
+    {
+      "startSeconds": 574.701,
+      "endSeconds": 579.421,
+      "text": "And so that's fairly frequently used on the 2-meter and 70-centimeter bands."
+    },
+    {
+      "startSeconds": 581.716,
+      "endSeconds": 583.236,
+      "text": "What do people talk about?"
+    },
+    {
+      "startSeconds": 584.836,
+      "endSeconds": 585.476,
+      "text": "Mostly"
+    },
+    {
+      "startSeconds": 586.836,
+      "endSeconds": 588.116,
+      "text": "radio, it turns out."
+    },
+    {
+      "startSeconds": 590.559,
+      "endSeconds": 593.439,
+      "text": "So, people like to joke about this, but,"
+    },
+    {
+      "startSeconds": 595.119,
+      "endSeconds": 598.079,
+      "text": "I think it's actually really cool because what's happening here is you"
+    },
+    {
+      "startSeconds": 598.079,
+      "endSeconds": 601.279,
+      "text": "have a bunch of people who are, like, curious about this technical thing."
+    },
+    {
+      "startSeconds": 601.879,
+      "endSeconds": 606.999,
+      "text": "And then they're using that same thing to talk about it."
+    },
+    {
+      "startSeconds": 607.639,
+      "endSeconds": 609.319,
+      "text": "So I think that's great."
+    },
+    {
+      "startSeconds": 611.399,
+      "endSeconds": 615.719,
+      "text": "But there's a lot of hobby here. So there's all of this different stuff."
+    },
+    {
+      "startSeconds": 616.184,
+      "endSeconds": 620.184,
+      "text": "I'm short on time, so I'm gonna skip over explaining all of that."
+    },
+    {
+      "startSeconds": 622.344,
+      "endSeconds": 626.344,
+      "text": "So what do I do? I haven't operated"
+    },
+    {
+      "startSeconds": 626.904,
+      "endSeconds": 631.464,
+      "text": "very often lately. But when I do play radio,"
+    },
+    {
+      "startSeconds": 631.939,
+      "endSeconds": 636.179,
+      "text": "I like to do what's called QRP digimode DXing."
+    },
+    {
+      "startSeconds": 636.179,
+      "endSeconds": 639.219,
+      "text": "So if we break that down, what's QRP?"
+    },
+    {
+      "startSeconds": 639.219,
+      "endSeconds": 642.019,
+      "text": "QRP is short for low power."
+    },
+    {
+      "startSeconds": 642.339,
+      "endSeconds": 646.179,
+      "text": "There are these Q codes that come out of Morse code, you know, CW operating."
+    },
+    {
+      "startSeconds": 647.314,
+      "endSeconds": 648.914,
+      "text": "QRP means low power,"
+    },
+    {
+      "startSeconds": 648.914,
+      "endSeconds": 653.394,
+      "text": "so it means let's figure out how much we can do with a low-power signal."
+    },
+    {
+      "startSeconds": 654.914,
+      "endSeconds": 659.474,
+      "text": "DXing just means distance, so, you know, contacting people far away."
+    },
+    {
+      "startSeconds": 660.859,
+      "endSeconds": 662.859,
+      "text": "And digimodes are digital modes."
+    },
+    {
+      "startSeconds": 662.859,
+      "endSeconds": 666.219,
+      "text": "So you have a computer that's doing some kind of encoding."
+    },
+    {
+      "startSeconds": 666.219,
+      "endSeconds": 669.099,
+      "text": "You have, you know, audio frequency-shift keying"
+    },
+    {
+      "startSeconds": 670.379,
+      "endSeconds": 674.699,
+      "text": "and various modes. The very popular one right now is FT8."
+    },
+    {
+      "startSeconds": 676.314,
+      "endSeconds": 677.514,
+      "text": "So you can do, like,"
+    },
+    {
+      "startSeconds": 677.514,
+      "endSeconds": 681.194,
+      "text": "weak-signal reception—it has really cool error correction properties."
+    },
+    {
+      "startSeconds": 681.754,
+      "endSeconds": 683.274,
+      "text": "There's a lot that you can do."
+    },
+    {
+      "startSeconds": 684.394,
+      "endSeconds": 685.754,
+      "text": "So if we go through..."
+    },
+    {
+      "startSeconds": 688.074,
+      "endSeconds": 689.034,
+      "text": "What did I build?"
+    },
+    {
+      "startSeconds": 691.149,
+      "endSeconds": 696.269,
+      "text": "And how does this relate to MoQ? So HTTP"
+    },
+    {
+      "startSeconds": 696.269,
+      "endSeconds": 698.989,
+      "text": "is good at, like, giving you a thing that you ask for."
+    },
+    {
+      "startSeconds": 700.349,
+      "endSeconds": 702.029,
+      "text": "MoQ, I think, is, like,"
+    },
+    {
+      "startSeconds": 702.424,
+      "endSeconds": 705.464,
+      "text": "more general-purpose than people have given it credit for yet."
+    },
+    {
+      "startSeconds": 706.264,
+      "endSeconds": 711.304,
+      "text": "Basically, you can ask for a thing and then be continuously updated about it."
+    },
+    {
+      "startSeconds": 712.264,
+      "endSeconds": 716.824,
+      "text": "So rather than just being, you know, a a fire..."
+    },
+    {
+      "startSeconds": 716.984,
+      "endSeconds": 720.879,
+      "text": "You know, like a request-response, you get kind of ongoing continuous"
+    },
+    {
+      "startSeconds": 720.879,
+      "endSeconds": 722.079,
+      "text": "streams of something."
+    },
+    {
+      "startSeconds": 723.759,
+      "endSeconds": 728.399,
+      "text": "So I'm often away from my radio, and I kind of wish sometimes that I could access,"
+    },
+    {
+      "startSeconds": 728.399,
+      "endSeconds": 731.519,
+      "text": "you know, what's going on? Like, what... What's my antenna picking up right now?"
+    },
+    {
+      "startSeconds": 732.664,
+      "endSeconds": 736.424,
+      "text": "And there are a bunch of other projects that are kind of in a similar vein."
+    },
+    {
+      "startSeconds": 737.064,
+      "endSeconds": 740.904,
+      "text": "You know, we can use other radios, and we can kind of check in and see,"
+    },
+    {
+      "startSeconds": 740.904,
+      "endSeconds": 744.184,
+      "text": "okay, what's happening in terms of, you know, signals that are being picked up,"
+    },
+    {
+      "startSeconds": 744.759,
+      "endSeconds": 747.719,
+      "text": "and how can we kind of share these resources. But, ultimately,"
+    },
+    {
+      "startSeconds": 748.039,
+      "endSeconds": 750.759,
+      "text": "the station itself is a limited resource,"
+    },
+    {
+      "startSeconds": 751.479,
+      "endSeconds": 753.319,
+      "text": "and the..."
+    },
+    {
+      "startSeconds": 754.439,
+      "endSeconds": 757.924,
+      "text": "There might be multiple people who want to make use of it or multiple,"
+    },
+    {
+      "startSeconds": 758.244,
+      "endSeconds": 760.884,
+      "text": "you know, services that want to draw"
+    },
+    {
+      "startSeconds": 760.884,
+      "endSeconds": 763.684,
+      "text": "on on the same kind of constrained resource."
+    },
+    {
+      "startSeconds": 764.164,
+      "endSeconds": 765.364,
+      "text": "So there's a project"
+    },
+    {
+      "startSeconds": 765.924,
+      "endSeconds": 769.044,
+      "text": "that Phil Karn made called ka9q-radio,"
+    },
+    {
+      "startSeconds": 769.204,
+      "endSeconds": 771.364,
+      "text": "and that inspired a lot of what I built."
+    },
+    {
+      "startSeconds": 772.389,
+      "endSeconds": 776.869,
+      "text": "It's very cool. It's, like, multicast things going on. And..."
+    },
+    {
+      "startSeconds": 777.429,
+      "endSeconds": 780.549,
+      "text": "Anyway, so I built a thing. I call it Chicane."
+    },
+    {
+      "startSeconds": 781.109,
+      "endSeconds": 783.909,
+      "text": "It's supposed to be some kind of multilayered pun"
+    },
+    {
+      "startSeconds": 783.909,
+      "endSeconds": 786.469,
+      "text": "about channelizing and routing or something, but,"
+    },
+    {
+      "startSeconds": 787.304,
+      "endSeconds": 790.024,
+      "text": "honestly, I was just watching a lot of F1 at the time,"
+    },
+    {
+      "startSeconds": 790.024,
+      "endSeconds": 792.344,
+      "text": "so that's probably where that came from."
+    },
+    {
+      "startSeconds": 795.704,
+      "endSeconds": 797.384,
+      "text": "Basically, have super cheap"
+    },
+    {
+      "startSeconds": 798.264,
+      "endSeconds": 801.944,
+      "text": "software-defined radio receiver. You can get one of these for, like, $30."
+    },
+    {
+      "startSeconds": 802.489,
+      "endSeconds": 804.809,
+      "text": "There's a chipset in it that was originally designed"
+    },
+    {
+      "startSeconds": 804.809,
+      "endSeconds": 808.249,
+      "text": "for receiving digital television broadcast in Europe,"
+    },
+    {
+      "startSeconds": 808.409,
+      "endSeconds": 812.009,
+      "text": "but they were mass-produced, so they're super cheap, and they can tune in, like,"
+    },
+    {
+      "startSeconds": 814.009,
+      "endSeconds": 815.929,
+      "text": "a wide portion of the spectrum."
+    },
+    {
+      "startSeconds": 819.014,
+      "endSeconds": 821.494,
+      "text": "So, basically, there is a receiver,"
+    },
+    {
+      "startSeconds": 822.934,
+      "endSeconds": 827.254,
+      "text": "and then everything gets turned into MoQ tracks."
+    },
+    {
+      "startSeconds": 827.734,
+      "endSeconds": 829.814,
+      "text": "So you can have a whole series of things that,"
+    },
+    {
+      "startSeconds": 829.814,
+      "endSeconds": 834.689,
+      "text": "you know, take MoQ tracks as input and produce MoQ"
+    },
+    {
+      "startSeconds": 834.689,
+      "endSeconds": 838.689,
+      "text": "as output, and you can then, you know,"
+    },
+    {
+      "startSeconds": 838.689,
+      "endSeconds": 840.609,
+      "text": "maximize sharing of those resources."
+    },
+    {
+      "startSeconds": 841.489,
+      "endSeconds": 842.529,
+      "text": "You can also"
+    },
+    {
+      "startSeconds": 843.249,
+      "endSeconds": 846.609,
+      "text": "get some interesting properties. So, like, if you're a functional programmer,"
+    },
+    {
+      "startSeconds": 846.874,
+      "endSeconds": 850.634,
+      "text": "you might be, familiar with the concept of lazy evaluation,"
+    },
+    {
+      "startSeconds": 851.594,
+      "endSeconds": 853.034,
+      "text": "and a thunk."
+    },
+    {
+      "startSeconds": 853.754,
+      "endSeconds": 857.114,
+      "text": "You can think of, like, subscribing to a track as similar to a thunk."
+    },
+    {
+      "startSeconds": 857.114,
+      "endSeconds": 859.034,
+      "text": "You can, like, trigger behavior based on that."
+    },
+    {
+      "startSeconds": 859.979,
+      "endSeconds": 862.379,
+      "text": "And so that's how my system works."
+    },
+    {
+      "startSeconds": 862.379,
+      "endSeconds": 863.819,
+      "text": "You have, like, these decoders,"
+    },
+    {
+      "startSeconds": 863.819,
+      "endSeconds": 867.179,
+      "text": "and they don't even spin up until they've been asked for."
+    },
+    {
+      "startSeconds": 867.179,
+      "endSeconds": 868.859,
+      "text": "And then they, you know, in turn,"
+    },
+    {
+      "startSeconds": 868.859,
+      "endSeconds": 871.099,
+      "text": "request the resources they need to make that happen."
+    },
+    {
+      "startSeconds": 871.834,
+      "endSeconds": 874.954,
+      "text": "And the whole thing is like this lazy evaluation chain."
+    },
+    {
+      "startSeconds": 876.794,
+      "endSeconds": 881.434,
+      "text": "Yeah. And then you can send things through MoQ relays and fan them out."
+    },
+    {
+      "startSeconds": 883.274,
+      "endSeconds": 886.394,
+      "text": "And you can send them through, you know, Cloudflare's MoQ relay,"
+    },
+    {
+      "startSeconds": 887.869,
+      "endSeconds": 890.909,
+      "text": "and you can run a bunch of different decoders and stuff on it."
+    },
+    {
+      "startSeconds": 892.669,
+      "endSeconds": 895.629,
+      "text": "There's a way I devised to, like, skip listeners"
+    },
+    {
+      "startSeconds": 896.509,
+      "endSeconds": 900.604,
+      "text": "or to—sorry, to count listeners, because, normally,"
+    },
+    {
+      "startSeconds": 900.924,
+      "endSeconds": 903.804,
+      "text": "those aren't visible to the upstream, you know, publisher."
+    },
+    {
+      "startSeconds": 904.124,
+      "endSeconds": 906.204,
+      "text": "But if they publish back, you can, you know,"
+    },
+    {
+      "startSeconds": 906.204,
+      "endSeconds": 910.524,
+      "text": "count the tracks that they put into a namespace using SUBSCRIBE_NAMESPACE."
+    },
+    {
+      "startSeconds": 912.089,
+      "endSeconds": 914.009,
+      "text": "Yeah. And it can do a lot of things."
+    },
+    {
+      "startSeconds": 914.489,
+      "endSeconds": 917.849,
+      "text": "Listen to satellites and FT8 and FM radio."
+    },
+    {
+      "startSeconds": 919.049,
+      "endSeconds": 920.489,
+      "text": "And I even built a..."
+    },
+    {
+      "startSeconds": 920.569,
+      "endSeconds": 924.729,
+      "text": "I trained a model on my laptop to do CW"
+    },
+    {
+      "startSeconds": 924.729,
+      "endSeconds": 925.034,
+      "text": "decoding."
+    },
+    {
+      "startSeconds": 925.034,
+      "endSeconds": 929.674,
+      "text": "So it'll recognize Morse code and attempt to transcribe it."
+    },
+    {
+      "startSeconds": 930.714,
+      "endSeconds": 931.274,
+      "text": "So"
+    },
+    {
+      "startSeconds": 931.594,
+      "endSeconds": 935.194,
+      "text": "the message I wanna leave you with is stay curious"
+    },
+    {
+      "startSeconds": 935.274,
+      "endSeconds": 938.789,
+      "text": "and stay connected. And I think if we kind of stick to that,"
+    },
+    {
+      "startSeconds": 938.789,
+      "endSeconds": 941.349,
+      "text": "there's a lot that we can do, and we can have a lot of fun."
+    },
+    {
+      "startSeconds": 941.749,
+      "endSeconds": 943.509,
+      "text": "Thanks, and 73."
+    }
+  ]
+}
