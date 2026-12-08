@@ -1,0 +1,1243 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Introduction",
+      "summary": "Vanessa Pyne opens with a live phone call to start her home streaming rig and introduces her work on Daily’s Pipecat voice AI framework."
+    },
+    {
+      "startSeconds": 65.04,
+      "title": "Benchmarking hype and leaderboards",
+      "summary": "Pyne connects her internal Pipecat transport tests to the wave of AI model benchmarks and leaderboards, citing BuseyBench and ClockBench."
+    },
+    {
+      "startSeconds": 171.42,
+      "title": "Why LaserDisc and “programmer superposition”",
+      "summary": "Calling back to her 2020 Demuxed LaserDisc stunt, she explains how coding agents let her build a MoQ-versus-HLS physical media benchmark."
+    },
+    {
+      "startSeconds": 247.68,
+      "title": "Live demo: LaserDisc, VHS, and DVD over MoQ vs. HLS",
+      "summary": "With her fiancé Jim operating the players in New Orleans, she streams LaserDisc, VHS, and DVD feeds while explaining the burned-in FFmpeg timecode overlay as HLS struggles on venue Wi-Fi."
+    },
+    {
+      "startSeconds": 571.32,
+      "title": "Caveats, measured results, and receipts",
+      "summary": "She walks through why the benchmark is not strictly apples-to-apples, reviews prior measured results and session receipts, and gets the live HLS feed online via 5G for a side-by-side comparison."
+    },
+    {
+      "startSeconds": 728.82,
+      "title": "Charts, local vs. WAN runs, and hardware surprises",
+      "summary": "Comparing bar charts across WAN relays, a local Docker stack, and M4 versus older Intel hardware, she shows how presentation and test setup shape the numbers."
+    },
+    {
+      "startSeconds": 837.3,
+      "title": "Reproducibility and conclusions",
+      "summary": "Pointing viewers to the open-source vipyne/laser-moq repository, she concludes that benchmarks are hard and often work better as narrative devices than pure measurement tools."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 10.72,
+      "endSeconds": 12.64,
+      "text": "Hold on one second. I have to make a phone call."
+    },
+    {
+      "startSeconds": 14.085,
+      "endSeconds": 17.445,
+      "text": "Hello. I'm on stage, so can you start the engines, please?"
+    },
+    {
+      "startSeconds": 19.605,
+      "endSeconds": 22.565,
+      "text": "Fantastic. All right. Hi, everyone."
+    },
+    {
+      "startSeconds": 22.645,
+      "endSeconds": 25.285,
+      "text": "This is \"Bro, do you even bench?\""
+    },
+    {
+      "startSeconds": 25.525,
+      "endSeconds": 30.44,
+      "text": "Leveraging physical media livestreams to benchmark MoQ and HLS."
+    },
+    {
+      "startSeconds": 31.8,
+      "endSeconds": 36.04,
+      "text": "Who am I? Well, I just was introduced, but my name is Vanessa Pyne,"
+    },
+    {
+      "startSeconds": 36.28,
+      "endSeconds": 40.28,
+      "text": "and I'm @vipyne on Discord and GitHub"
+    },
+    {
+      "startSeconds": 40.445,
+      "endSeconds": 42.045,
+      "text": "and all of those fun things."
+    },
+    {
+      "startSeconds": 42.365,
+      "endSeconds": 47.485,
+      "text": "And I work at Daily, where, among other things, I work on the open-source"
+    },
+    {
+      "startSeconds": 47.805,
+      "endSeconds": 51.245,
+      "text": "voice and multimodal AI framework, Pipecat."
+    },
+    {
+      "startSeconds": 52.045,
+      "endSeconds": 54.285,
+      "text": "That's such a mouthful to say every time."
+    },
+    {
+      "startSeconds": 55.245,
+      "endSeconds": 59.43,
+      "text": "Fun fact: Pipecat supports Media over QUIC as a transport,"
+    },
+    {
+      "startSeconds": 59.75,
+      "endSeconds": 61.59,
+      "text": "and I think that's pretty cool."
+    },
+    {
+      "startSeconds": 61.99,
+      "endSeconds": 65.43,
+      "text": "But how do I convince other people that that's a cool thing?"
+    },
+    {
+      "startSeconds": 66.15,
+      "endSeconds": 69.35,
+      "text": "Well, you make a benchmark, of course, because"
+    },
+    {
+      "startSeconds": 70.385,
+      "endSeconds": 72.785,
+      "text": "benchmarks are so hot right now."
+    },
+    {
+      "startSeconds": 73.265,
+      "endSeconds": 76.705,
+      "text": "So I made one, and actually with my coworkers"
+    },
+    {
+      "startSeconds": 76.705,
+      "endSeconds": 78.785,
+      "text": "in the audience here, Varun,"
+    },
+    {
+      "startSeconds": 79.585,
+      "endSeconds": 84.72,
+      "text": "just a little internal thing where we benchmarked Pipecat— Pipecat's"
+    },
+    {
+      "startSeconds": 85.12,
+      "endSeconds": 88.08,
+      "text": "transport latency between MoQ, WebRTC."
+    },
+    {
+      "startSeconds": 88.4,
+      "endSeconds": 92.16,
+      "text": "We got a lot of telephonies that we support, SIP, everything like that,"
+    },
+    {
+      "startSeconds": 93.6,
+      "endSeconds": 94.96,
+      "text": "and that was a lot of fun. And..."
+    },
+    {
+      "startSeconds": 97.285,
+      "endSeconds": 100.645,
+      "text": "Oh, yeah. I'm sorry. I lost my place a little bit."
+    },
+    {
+      "startSeconds": 100.645,
+      "endSeconds": 102.725,
+      "text": "I was gonna talk more about benchmarks."
+    },
+    {
+      "startSeconds": 102.885,
+      "endSeconds": 106.645,
+      "text": "The reason I chose benchmarking as a thing to convince other people"
+    },
+    {
+      "startSeconds": 107.365,
+      "endSeconds": 109.685,
+      "text": "to get excited about MoQ was it's a really"
+    },
+    {
+      "startSeconds": 109.685,
+      "endSeconds": 112.165,
+      "text": "big thing in the AI model space right now,"
+    },
+    {
+      "startSeconds": 112.82,
+      "endSeconds": 116.18,
+      "text": "and this is the most inane one I could find. This is BuseyBench."
+    },
+    {
+      "startSeconds": 116.58,
+      "endSeconds": 120.1,
+      "text": "It asks models to draw raw SVGs"
+    },
+    {
+      "startSeconds": 120.1,
+      "endSeconds": 125.06,
+      "text": "of Gary Busey's face, and you're seeing some results here."
+    },
+    {
+      "startSeconds": 126.325,
+      "endSeconds": 128.485,
+      "text": "And if you think that benchmarking"
+    },
+    {
+      "startSeconds": 128.485,
+      "endSeconds": 130.965,
+      "text": "is hot because this exists in the world,"
+    },
+    {
+      "startSeconds": 131.205,
+      "endSeconds": 133.765,
+      "text": "leaderboards are scorching."
+    },
+    {
+      "startSeconds": 134.085,
+      "endSeconds": 138.805,
+      "text": "I mean, everything has a leaderboard now. There are 306 results"
+    },
+    {
+      "startSeconds": 138.885,
+      "endSeconds": 141.97,
+      "text": "on the BuseyBench leaderboard as we speak."
+    },
+    {
+      "startSeconds": 142.37,
+      "endSeconds": 145.09,
+      "text": "I also want to throw out there ClockBench."
+    },
+    {
+      "startSeconds": 145.81,
+      "endSeconds": 149.33,
+      "text": "Now ClockBench asks models to read"
+    },
+    {
+      "startSeconds": 149.41,
+      "endSeconds": 151.65,
+      "text": "analog clocks to tell the time,"
+    },
+    {
+      "startSeconds": 152.13,
+      "endSeconds": 154.225,
+      "text": "and I bring it up because"
+    },
+    {
+      "startSeconds": 154.385,
+      "endSeconds": 158.145,
+      "text": "we're all on this leaderboard right here, guys. You see humans,"
+    },
+    {
+      "startSeconds": 158.465,
+      "endSeconds": 161.025,
+      "text": "even average humans are on this leaderboard,"
+    },
+    {
+      "startSeconds": 161.025,
+      "endSeconds": 163.025,
+      "text": "and we're doing better than the top model."
+    },
+    {
+      "startSeconds": 163.585,
+      "endSeconds": 167.42,
+      "text": "Although we're not ranked, like I noticed over there, we don't have a number."
+    },
+    {
+      "startSeconds": 167.9,
+      "endSeconds": 171.5,
+      "text": "So I think that just means, like, our days are numbered or something."
+    },
+    {
+      "startSeconds": 171.5,
+      "endSeconds": 174.94,
+      "text": "And at this point, you might be thinking,"
+    },
+    {
+      "startSeconds": 175.18,
+      "endSeconds": 179.74,
+      "text": "this has nothing to do with LaserDisc or physical media whatsoever."
+    },
+    {
+      "startSeconds": 180.545,
+      "endSeconds": 182.625,
+      "text": "Like, what are you talking about, Vanessa?"
+    },
+    {
+      "startSeconds": 183.185,
+      "endSeconds": 188.305,
+      "text": "And you'd only be mostly right on that point, because I wanted to bring up that this"
+    },
+    {
+      "startSeconds": 188.465,
+      "endSeconds": 190.465,
+      "text": "conference inspired me to port"
+    },
+    {
+      "startSeconds": 190.465,
+      "endSeconds": 193.985,
+      "text": "that Pipecat benchmark code"
+    },
+    {
+      "startSeconds": 193.985,
+      "endSeconds": 198.1,
+      "text": "to instead benchmark streaming protocols"
+    },
+    {
+      "startSeconds": 198.42,
+      "endSeconds": 203.46,
+      "text": "by livestreaming a LaserDisc, because everything is better on LaserDisc."
+    },
+    {
+      "startSeconds": 203.62,
+      "endSeconds": 204.98,
+      "text": "If you know, you know."
+    },
+    {
+      "startSeconds": 205.38,
+      "endSeconds": 209.14,
+      "text": "And judging by how quiet it is, you don't know, but you will find out."
+    },
+    {
+      "startSeconds": 209.14,
+      "endSeconds": 211.22,
+      "text": "So it's all right. It's all good."
+    },
+    {
+      "startSeconds": 212.245,
+      "endSeconds": 217.205,
+      "text": "So the last time I did this was back at Demuxed in 2020,"
+    },
+    {
+      "startSeconds": 217.525,
+      "endSeconds": 221.205,
+      "text": "and at that time, we had classical two state—"
+    },
+    {
+      "startSeconds": 221.445,
+      "endSeconds": 223.205,
+      "text": "two states of programmers."
+    },
+    {
+      "startSeconds": 223.605,
+      "endSeconds": 226.95,
+      "text": "I am a god or I have no idea what I'm doing,"
+    },
+    {
+      "startSeconds": 226.95,
+      "endSeconds": 231.35,
+      "text": "and I was mostly in that latter camp when livestreaming a LaserDisc."
+    },
+    {
+      "startSeconds": 231.67,
+      "endSeconds": 234.87,
+      "text": "But it is now 2026,"
+    },
+    {
+      "startSeconds": 235.43,
+      "endSeconds": 240.305,
+      "text": "and thanks to coding agents, we have achieved programmer superposition."
+    },
+    {
+      "startSeconds": 240.785,
+      "endSeconds": 241.665,
+      "text": "And now"
+    },
+    {
+      "startSeconds": 244.465,
+      "endSeconds": 247.345,
+      "text": "I am a god who has no idea what I'm doing."
+    },
+    {
+      "startSeconds": 248.945,
+      "endSeconds": 252.385,
+      "text": "So that's how I vibe coded this HLS and MoQ"
+    },
+    {
+      "startSeconds": 252.57,
+      "endSeconds": 254.49,
+      "text": "benchmark that I'm gonna demo right now."
+    },
+    {
+      "startSeconds": 254.49,
+      "endSeconds": 258.33,
+      "text": "So hold, please, for the awkward"
+    },
+    {
+      "startSeconds": 259.29,
+      "endSeconds": 262.89,
+      "text": "changing of the guards. I just hop into this"
+    },
+    {
+      "startSeconds": 264.09,
+      "endSeconds": 268.09,
+      "text": "room real quick. All right, everyone. This is Jim. Wave hi to Jim."
+    },
+    {
+      "startSeconds": 268.825,
+      "endSeconds": 271.785,
+      "text": "Wave hi. He can't see you, but he does appreciate it."
+    },
+    {
+      "startSeconds": 271.945,
+      "endSeconds": 275.145,
+      "text": "This is my fiancé back in New Orleans,"
+    },
+    {
+      "startSeconds": 275.545,
+      "endSeconds": 278.825,
+      "text": "and he is going to serve as our meatspace agent."
+    },
+    {
+      "startSeconds": 278.905,
+      "endSeconds": 282.745,
+      "text": "And he's gonna push play on the LaserDisc player right now."
+    },
+    {
+      "startSeconds": 283.97,
+      "endSeconds": 287.81,
+      "text": "Yeah. And we're gonna go to the viewer page,"
+    },
+    {
+      "startSeconds": 288.85,
+      "endSeconds": 291.41,
+      "text": "and that looks promising. We're searching."
+    },
+    {
+      "startSeconds": 292.93,
+      "endSeconds": 296.21,
+      "text": "All right. We'll wait for— I'm gonna reload the page one more time."
+    },
+    {
+      "startSeconds": 298.986,
+      "endSeconds": 301.466,
+      "text": "Maybe that was a bad idea on the Wi-Fi."
+    },
+    {
+      "startSeconds": 304.666,
+      "endSeconds": 306.186,
+      "text": "Okay. We got one side."
+    },
+    {
+      "startSeconds": 308.106,
+      "endSeconds": 310.906,
+      "text": "I mean, I don't know. This is a MoQ conference, so the MoQ side works."
+    },
+    {
+      "startSeconds": 310.906,
+      "endSeconds": 311.786,
+      "text": "So maybe this is fine."
+    },
+    {
+      "startSeconds": 313.181,
+      "endSeconds": 314.221,
+      "text": "This is fine."
+    },
+    {
+      "startSeconds": 315.501,
+      "endSeconds": 318.301,
+      "text": "I'm gonna turn off this"
+    },
+    {
+      "startSeconds": 319.181,
+      "endSeconds": 322.861,
+      "text": "just in case. It is like eating up Wi-Fi or something."
+    },
+    {
+      "startSeconds": 323.581,
+      "endSeconds": 328.086,
+      "text": "And I'll do one more reload. All right. Let's just..."
+    },
+    {
+      "startSeconds": 329.846,
+      "endSeconds": 334.806,
+      "text": "It's a live demo. Like, if it all went smoothly, like, that would be a problem."
+    },
+    {
+      "startSeconds": 334.806,
+      "endSeconds": 337.126,
+      "text": "Right? So I'll go over..."
+    },
+    {
+      "startSeconds": 338.086,
+      "endSeconds": 342.051,
+      "text": "Oh, I realized I changed the size of this."
+    },
+    {
+      "startSeconds": 342.931,
+      "endSeconds": 343.811,
+      "text": "Oh, no."
+    },
+    {
+      "startSeconds": 345.891,
+      "endSeconds": 350.131,
+      "text": "Do I need to press play? I don't know. Let's try. I haven't in the past."
+    },
+    {
+      "startSeconds": 352.366,
+      "endSeconds": 356.206,
+      "text": "Hey, Jim. Do you—on your thing, do you see HLS?"
+    },
+    {
+      "startSeconds": 358.126,
+      "endSeconds": 362.606,
+      "text": "Sure. Go ahead and stop and restart the service. Now I'm talking on my phone."
+    },
+    {
+      "startSeconds": 362.606,
+      "endSeconds": 365.726,
+      "text": "Isn't that so annoying? You don't know if I'm talking to you or to Jim."
+    },
+    {
+      "startSeconds": 368.601,
+      "endSeconds": 373.321,
+      "text": "This is delightful. We've practiced this three times, and this has never happened."
+    },
+    {
+      "startSeconds": 373.561,
+      "endSeconds": 374.121,
+      "text": "So,"
+    },
+    {
+      "startSeconds": 376.201,
+      "endSeconds": 378.681,
+      "text": "all right. This might just be our lives."
+    },
+    {
+      "startSeconds": 379.161,
+      "endSeconds": 379.721,
+      "text": "Whatever."
+    },
+    {
+      "startSeconds": 379.721,
+      "endSeconds": 384.026,
+      "text": "You're still watching a LaserDisc on the left-hand side with Media over QUIC."
+    },
+    {
+      "startSeconds": 384.906,
+      "endSeconds": 388.826,
+      "text": "Awesome. And then... So I'll just point out what's going on here."
+    },
+    {
+      "startSeconds": 388.906,
+      "endSeconds": 392.266,
+      "text": "It's a little less interesting without HLS's"
+    },
+    {
+      "startSeconds": 392.906,
+      "endSeconds": 396.641,
+      "text": "numbers up there, but we'll keep trying. It's restarted."
+    },
+    {
+      "startSeconds": 396.961,
+      "endSeconds": 401.201,
+      "text": "Do you see it on your end, Jim? See, you do see it on your end."
+    },
+    {
+      "startSeconds": 401.201,
+      "endSeconds": 404.561,
+      "text": "Can you stop yours? Because maybe you're sucking up all the bits."
+    },
+    {
+      "startSeconds": 406.401,
+      "endSeconds": 409.681,
+      "text": "It's not a real thing, but voodoo sometimes works."
+    },
+    {
+      "startSeconds": 413.276,
+      "endSeconds": 417.356,
+      "text": "All right. Okay. That's the last thing I'm gonna try."
+    },
+    {
+      "startSeconds": 417.356,
+      "endSeconds": 418.716,
+      "text": "We're just gonna move on."
+    },
+    {
+      "startSeconds": 419.276,
+      "endSeconds": 420.636,
+      "text": "What is going on here?"
+    },
+    {
+      "startSeconds": 421.516,
+      "endSeconds": 425.116,
+      "text": "It's not as useful right now, but on the bottom here, you see two numbers."
+    },
+    {
+      "startSeconds": 425.591,
+      "endSeconds": 429.111,
+      "text": "That's the browser's timecode. So, like, that's the now now."
+    },
+    {
+      "startSeconds": 429.431,
+      "endSeconds": 431.431,
+      "text": "And this burned-in timecode"
+    },
+    {
+      "startSeconds": 431.911,
+      "endSeconds": 435.111,
+      "text": "is burned in at the time of encoding by FFmpeg,"
+    },
+    {
+      "startSeconds": 435.511,
+      "endSeconds": 439.031,
+      "text": "and usually, it's on this side too with the HLS."
+    },
+    {
+      "startSeconds": 439.191,
+      "endSeconds": 443.386,
+      "text": "You know what? Let's try a typical configuration"
+    },
+    {
+      "startSeconds": 443.386,
+      "endSeconds": 446.986,
+      "text": "which adds a little bit more jitter buffer."
+    },
+    {
+      "startSeconds": 447.306,
+      "endSeconds": 449.946,
+      "text": "Oh, and it keeps going back to ragged."
+    },
+    {
+      "startSeconds": 452.106,
+      "endSeconds": 455.066,
+      "text": "Anyway, so at the top here, there's a punch-in"
+    },
+    {
+      "startSeconds": 455.066,
+      "endSeconds": 459.531,
+      "text": "of this burned-in timecode, and it is subtracted"
+    },
+    {
+      "startSeconds": 459.531,
+      "endSeconds": 463.851,
+      "text": "from the browser's time, and this is where we get this latency number"
+    },
+    {
+      "startSeconds": 464.251,
+      "endSeconds": 469.131,
+      "text": "right here up at the top. And normally, you see the same thing with HLS,"
+    },
+    {
+      "startSeconds": 469.131,
+      "endSeconds": 470.971,
+      "text": "but it's a bit slower."
+    },
+    {
+      "startSeconds": 472.946,
+      "endSeconds": 475.186,
+      "text": "And usually, there's a delta right here."
+    },
+    {
+      "startSeconds": 475.666,
+      "endSeconds": 480.306,
+      "text": "It's usually about one second, two seconds, but it's nowhere near"
+    },
+    {
+      "startSeconds": 480.306,
+      "endSeconds": 481.666,
+      "text": "Media over QUIC."
+    },
+    {
+      "startSeconds": 483.026,
+      "endSeconds": 485.906,
+      "text": "All right. Going back to the LaserDisc thing because that's what the people want."
+    },
+    {
+      "startSeconds": 486.151,
+      "endSeconds": 490.151,
+      "text": "Jim, can you prove to us that we're actually watching a LaserDisc? All right."
+    },
+    {
+      "startSeconds": 490.551,
+      "endSeconds": 493.271,
+      "text": "We're switching from Side A to Side B right now,"
+    },
+    {
+      "startSeconds": 493.431,
+      "endSeconds": 497.111,
+      "text": "so you definitely know that this is a LaserDisc that's being livestreamed."
+    },
+    {
+      "startSeconds": 498.071,
+      "endSeconds": 501.751,
+      "text": "That's amazing. I don't know. That makes me so happy every single time."
+    },
+    {
+      "startSeconds": 503.086,
+      "endSeconds": 506.686,
+      "text": "And now you see LaserDisc. Okay."
+    },
+    {
+      "startSeconds": 507.246,
+      "endSeconds": 509.646,
+      "text": "So anytime you do a stupid stunt like this,"
+    },
+    {
+      "startSeconds": 509.646,
+      "endSeconds": 511.966,
+      "text": "especially if you've done it before, like,"
+    },
+    {
+      "startSeconds": 512.366,
+      "endSeconds": 514.686,
+      "text": "people are like, what's new? Like, you gotta take it up a notch."
+    },
+    {
+      "startSeconds": 515.061,
+      "endSeconds": 518.421,
+      "text": "So let's stream some other type of physical media."
+    },
+    {
+      "startSeconds": 520.101,
+      "endSeconds": 524.101,
+      "text": "Now we're streaming a VHS tape on the left-hand side."
+    },
+    {
+      "startSeconds": 524.101,
+      "endSeconds": 528.181,
+      "text": "Usually it says video calibration, and then you know it's"
+    },
+    {
+      "startSeconds": 528.576,
+      "endSeconds": 531.936,
+      "text": "VHS. But, hopefully, I just seem like a trustworthy person."
+    },
+    {
+      "startSeconds": 531.936,
+      "endSeconds": 533.776,
+      "text": "And Jim is definitely trustworthy."
+    },
+    {
+      "startSeconds": 533.776,
+      "endSeconds": 535.856,
+      "text": "So now there's HLS."
+    },
+    {
+      "startSeconds": 536.576,
+      "endSeconds": 540.496,
+      "text": "And here's the numbers or the number specifically for it."
+    },
+    {
+      "startSeconds": 541.421,
+      "endSeconds": 545.741,
+      "text": "Let me go back and forth. Nah. It's fine."
+    },
+    {
+      "startSeconds": 546.861,
+      "endSeconds": 550.381,
+      "text": "Last but not least, what other physical media do we have?"
+    },
+    {
+      "startSeconds": 550.621,
+      "endSeconds": 552.381,
+      "text": "You just switched it to DVD."
+    },
+    {
+      "startSeconds": 552.621,
+      "endSeconds": 554.621,
+      "text": "There's a little delay. So now we're watching"
+    },
+    {
+      "startSeconds": 555.586,
+      "endSeconds": 559.346,
+      "text": "a DVD livestreamed over Media over QUIC,"
+    },
+    {
+      "startSeconds": 559.666,
+      "endSeconds": 562.226,
+      "text": "and that's super useful. Right?"
+    },
+    {
+      "startSeconds": 563.666,
+      "endSeconds": 564.626,
+      "text": "It's not."
+    },
+    {
+      "startSeconds": 566.706,
+      "endSeconds": 569.851,
+      "text": "This is the worst benchmark, but..."
+    },
+    {
+      "startSeconds": 570.971,
+      "endSeconds": 574.091,
+      "text": "Let's see. So I asked my coding agent to, like,"
+    },
+    {
+      "startSeconds": 574.091,
+      "endSeconds": 577.611,
+      "text": "enumerate all the ways that this is not a great benchmark"
+    },
+    {
+      "startSeconds": 577.611,
+      "endSeconds": 580.731,
+      "text": "because I believe that if you are gonna do something like this,"
+    },
+    {
+      "startSeconds": 580.891,
+      "endSeconds": 583.131,
+      "text": "you need to reveal these caveats and you need to,"
+    },
+    {
+      "startSeconds": 583.131,
+      "endSeconds": 585.256,
+      "text": "like, be upfront and straight about"
+    },
+    {
+      "startSeconds": 585.496,
+      "endSeconds": 590.136,
+      "text": "what works and what isn't working or just how your measurement technique"
+    },
+    {
+      "startSeconds": 590.296,
+      "endSeconds": 594.136,
+      "text": "is not quite apples-to-apples, which this is not."
+    },
+    {
+      "startSeconds": 594.936,
+      "endSeconds": 596.136,
+      "text": "Sorry, HLS."
+    },
+    {
+      "startSeconds": 597.226,
+      "endSeconds": 598.746,
+      "text": "There is also"
+    },
+    {
+      "startSeconds": 599.146,
+      "endSeconds": 602.266,
+      "text": "a results page because I swear once upon a time,"
+    },
+    {
+      "startSeconds": 602.266,
+      "endSeconds": 604.506,
+      "text": "HLS did actually run,"
+    },
+    {
+      "startSeconds": 604.746,
+      "endSeconds": 606.026,
+      "text": "and that's in yellow here."
+    },
+    {
+      "startSeconds": 606.026,
+      "endSeconds": 607.626,
+      "text": "And these are all the runs that I did,"
+    },
+    {
+      "startSeconds": 607.706,
+      "endSeconds": 611.386,
+      "text": "and there's this one outlier, 2.5 seconds."
+    },
+    {
+      "startSeconds": 612.011,
+      "endSeconds": 613.451,
+      "text": "Usually, they hover around"
+    },
+    {
+      "startSeconds": 613.851,
+      "endSeconds": 618.651,
+      "text": "one and a half seconds. Sometimes when I turn down the jitter buffer, sub-second."
+    },
+    {
+      "startSeconds": 619.291,
+      "endSeconds": 623.611,
+      "text": "There's also this adorable ASCII"
+    },
+    {
+      "startSeconds": 623.946,
+      "endSeconds": 627.946,
+      "text": "map right here of where the publisher is. That's a little New Orleans."
+    },
+    {
+      "startSeconds": 628.106,
+      "endSeconds": 631.386,
+      "text": "And then where the MoQ relay is and where the HLS server is"
+    },
+    {
+      "startSeconds": 631.626,
+      "endSeconds": 634.186,
+      "text": "and then where the viewing code is."
+    },
+    {
+      "startSeconds": 634.666,
+      "endSeconds": 635.626,
+      "text": "And for each,"
+    },
+    {
+      "startSeconds": 636.986,
+      "endSeconds": 640.591,
+      "text": "excuse me, run, there is a... What I'm calling a receipt"
+    },
+    {
+      "startSeconds": 640.831,
+      "endSeconds": 643.391,
+      "text": "because I believe in receipts over results."
+    },
+    {
+      "startSeconds": 643.551,
+      "endSeconds": 647.311,
+      "text": "Just tell me every piece of, like, information and fact you can"
+    },
+    {
+      "startSeconds": 647.711,
+      "endSeconds": 652.271,
+      "text": "about this run. So we've got, like, hardware, where all the"
+    },
+    {
+      "startSeconds": 653.186,
+      "endSeconds": 655.426,
+      "text": "network things were... Just"
+    },
+    {
+      "startSeconds": 655.826,
+      "endSeconds": 660.306,
+      "text": "every piece of information that maybe doesn't seem relevant but is good to know."
+    },
+    {
+      "startSeconds": 661.746,
+      "endSeconds": 663.506,
+      "text": "So going back here."
+    },
+    {
+      "startSeconds": 667.331,
+      "endSeconds": 670.211,
+      "text": "It's the Wi-Fi. Apparently, it's working on 5G."
+    },
+    {
+      "startSeconds": 671.491,
+      "endSeconds": 672.851,
+      "text": "You want me to tether you?",
+      "speaker": "Audience / Host"
+    },
+    {
+      "startSeconds": 673.251,
+      "endSeconds": 674.771,
+      "text": "Oh, yeah.",
+      "speaker": "Vanessa Pyne"
+    },
+    {
+      "startSeconds": 674.931,
+      "endSeconds": 677.411,
+      "text": "If—if we, we want to."
+    },
+    {
+      "startSeconds": 678.446,
+      "endSeconds": 682.846,
+      "text": "Do we want to? I mean, like, yes. Yeah. Okay. We want to. Okay."
+    },
+    {
+      "startSeconds": 683.086,
+      "endSeconds": 684.926,
+      "text": "Now you're seeing the full pictures,"
+    },
+    {
+      "startSeconds": 685.806,
+      "endSeconds": 688.286,
+      "text": "and this latency number is a lot more interesting"
+    },
+    {
+      "startSeconds": 688.286,
+      "endSeconds": 690.206,
+      "text": "when you have something to compare it to."
+    },
+    {
+      "startSeconds": 690.206,
+      "endSeconds": 692.446,
+      "text": "Yeah. I think this is still the DVD. Yeah?"
+    },
+    {
+      "startSeconds": 693.971,
+      "endSeconds": 695.411,
+      "text": "Yeah. You... No."
+    },
+    {
+      "startSeconds": 695.971,
+      "endSeconds": 699.571,
+      "text": "That... We could go back to the LaserDisc if you want. Let's end on the LaserDisc"
+    },
+    {
+      "startSeconds": 699.571,
+      "endSeconds": 701.251,
+      "text": "before I go back to the slides."
+    },
+    {
+      "startSeconds": 707.576,
+      "endSeconds": 711.496,
+      "text": "And you can't really tell that it's LaserDisc now because unless you know the movie"
+    },
+    {
+      "startSeconds": 712.696,
+      "endSeconds": 714.696,
+      "text": "and what scene it's going to."
+    },
+    {
+      "startSeconds": 716.296,
+      "endSeconds": 720.616,
+      "text": "Anyway, thank you all for being patient with HLS."
+    },
+    {
+      "startSeconds": 721.371,
+      "endSeconds": 724.011,
+      "text": "I'm going to go back to here now."
+    },
+    {
+      "startSeconds": 726.011,
+      "endSeconds": 729.291,
+      "text": "Okay. That was demo time."
+    },
+    {
+      "startSeconds": 729.291,
+      "endSeconds": 732.891,
+      "text": "What do I want to talk about now?"
+    },
+    {
+      "startSeconds": 734.166,
+      "endSeconds": 735.126,
+      "text": "Visualizations."
+    },
+    {
+      "startSeconds": 735.126,
+      "endSeconds": 737.526,
+      "text": "How they're a little silly. I didn't make a leaderboard"
+    },
+    {
+      "startSeconds": 737.526,
+      "endSeconds": 741.126,
+      "text": "because as you probably might have gathered, I think they're a little silly,"
+    },
+    {
+      "startSeconds": 741.286,
+      "endSeconds": 745.126,
+      "text": "but I did make this dumb bar graph. And this crowd knows,"
+    },
+    {
+      "startSeconds": 746.311,
+      "endSeconds": 747.911,
+      "text": "and trust me, I know too,"
+    },
+    {
+      "startSeconds": 747.991,
+      "endSeconds": 752.471,
+      "text": "that it does not matter at all which physical media format was streamed"
+    },
+    {
+      "startSeconds": 752.471,
+      "endSeconds": 755.271,
+      "text": "that has no bearing on the latency for MoQ"
+    },
+    {
+      "startSeconds": 755.271,
+      "endSeconds": 758.231,
+      "text": "or HLS or any streaming protocol whatsoever."
+    },
+    {
+      "startSeconds": 758.311,
+      "endSeconds": 759.351,
+      "text": "Like, that's just not a thing."
+    },
+    {
+      "startSeconds": 760.356,
+      "endSeconds": 764.676,
+      "text": "But I put it in a bar chart. So don't you kinda feel some way about it?"
+    },
+    {
+      "startSeconds": 764.676,
+      "endSeconds": 766.596,
+      "text": "Like, don't you think, oh, wait. Maybe they're..."
+    },
+    {
+      "startSeconds": 766.596,
+      "endSeconds": 770.596,
+      "text": "I mean, VHS kind of is— Well, on this one, they're pretty much the same."
+    },
+    {
+      "startSeconds": 770.676,
+      "endSeconds": 773.331,
+      "text": "But in the next one, like, VHS is slow."
+    },
+    {
+      "startSeconds": 773.811,
+      "endSeconds": 776.771,
+      "text": "It's slower than the other ones or it's the fastest one. Sorry."
+    },
+    {
+      "startSeconds": 778.291,
+      "endSeconds": 780.371,
+      "text": "So these are the numbers that I measured."
+    },
+    {
+      "startSeconds": 780.851,
+      "endSeconds": 783.651,
+      "text": "These numbers right here are using those relays"
+    },
+    {
+      "startSeconds": 784.371,
+      "endSeconds": 785.731,
+      "text": "out in San Jose,"
+    },
+    {
+      "startSeconds": 786.446,
+      "endSeconds": 790.606,
+      "text": "and these are the numbers where the relay and the HLS server are running locally"
+    },
+    {
+      "startSeconds": 790.606,
+      "endSeconds": 795.566,
+      "text": "on a Docker container just to remove the network from the variables, and"
+    },
+    {
+      "startSeconds": 796.286,
+      "endSeconds": 799.166,
+      "text": "they are lower numbers. That's to be expected."
+    },
+    {
+      "startSeconds": 799.566,
+      "endSeconds": 802.991,
+      "text": "But what was not expected was when I ran this"
+    },
+    {
+      "startSeconds": 803.151,
+      "endSeconds": 805.551,
+      "text": "code on the Intel machine that's back"
+    },
+    {
+      "startSeconds": 805.551,
+      "endSeconds": 808.431,
+      "text": "in New Orleans right now running this demo,"
+    },
+    {
+      "startSeconds": 808.911,
+      "endSeconds": 811.551,
+      "text": "and I thought this would be the best way to show it."
+    },
+    {
+      "startSeconds": 811.551,
+      "endSeconds": 813.311,
+      "text": "It kinda makes you feel like you have double vision,"
+    },
+    {
+      "startSeconds": 813.806,
+      "endSeconds": 817.566,
+      "text": "but the lighter area is my M4 machine,"
+    },
+    {
+      "startSeconds": 817.566,
+      "endSeconds": 820.286,
+      "text": "this machine right here, Apple Silicon."
+    },
+    {
+      "startSeconds": 820.686,
+      "endSeconds": 822.606,
+      "text": "And the brighter color is"
+    },
+    {
+      "startSeconds": 822.766,
+      "endSeconds": 826.606,
+      "text": "from a six-year-old Mac with different architecture. It's Intel."
+    },
+    {
+      "startSeconds": 827.011,
+      "endSeconds": 831.571,
+      "text": "And it was surprising to me that it was 100 milliseconds roughly faster."
+    },
+    {
+      "startSeconds": 832.451,
+      "endSeconds": 834.291,
+      "text": "And I have some theories as to why,"
+    },
+    {
+      "startSeconds": 834.531,
+      "endSeconds": 837.411,
+      "text": "but—ultimately, it doesn't really matter, and my time is up."
+    },
+    {
+      "startSeconds": 837.411,
+      "endSeconds": 840.771,
+      "text": "So I'm gonna just say, you don't have to take my word for it."
+    },
+    {
+      "startSeconds": 841.526,
+      "endSeconds": 843.206,
+      "text": "All of this code is up on GitHub."
+    },
+    {
+      "startSeconds": 843.206,
+      "endSeconds": 846.086,
+      "text": "You don't need a LaserDisc player to run any of it."
+    },
+    {
+      "startSeconds": 846.086,
+      "endSeconds": 850.326,
+      "text": "You can run it all locally because I believe in repro or GTFO."
+    },
+    {
+      "startSeconds": 850.726,
+      "endSeconds": 854.166,
+      "text": "Like, if I can't reproduce your benchmark numbers, I don't believe them."
+    },
+    {
+      "startSeconds": 855.311,
+      "endSeconds": 859.471,
+      "text": "Here are some conclusions. I'll just skip to the last one, which is"
+    },
+    {
+      "startSeconds": 859.791,
+      "endSeconds": 863.071,
+      "text": "benchmarks are hard. You should always"
+    },
+    {
+      "startSeconds": 864.911,
+      "endSeconds": 867.071,
+      "text": "give grace to people who take on benchmarks."
+    },
+    {
+      "startSeconds": 867.071,
+      "endSeconds": 869.151,
+      "text": "Even bad ones took a lot of time and effort."
+    },
+    {
+      "startSeconds": 869.946,
+      "endSeconds": 872.586,
+      "text": "This one took a lot of time and effort. It's not great."
+    },
+    {
+      "startSeconds": 873.146,
+      "endSeconds": 876.266,
+      "text": "But they're usually useful narrative devices"
+    },
+    {
+      "startSeconds": 876.586,
+      "endSeconds": 878.826,
+      "text": "more so than measurement tools,"
+    },
+    {
+      "startSeconds": 879.466,
+      "endSeconds": 883.306,
+      "text": "which—maybe makes you think, did I make this benchmark"
+    },
+    {
+      "startSeconds": 883.481,
+      "endSeconds": 885.881,
+      "text": "to tell you a story just now?"
+    },
+    {
+      "startSeconds": 887.481,
+      "endSeconds": 888.921,
+      "text": "And the answer is no."
+    },
+    {
+      "startSeconds": 889.161,
+      "endSeconds": 892.767,
+      "text": "I just wanted to buy Explorers on LaserDisc. Thank you."
+    }
+  ]
+}

@@ -7,9 +7,11 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "check:demoqed-downloads": "node scripts/sync-demoqed-downloads-metadata.mjs --check",
+    "build": "npm run check:demoqed-downloads && astro build",
     "generate:campaign": "node scripts/generate-social-campaign.mjs",
     "generate:social": "npm run generate:campaign -- campaigns/demoqed-2026-speakers.json",
+    "sync:demoqed-downloads": "node scripts/sync-demoqed-downloads-metadata.mjs",
     "preview": "npm run build && wrangler dev",
     "astro": "astro",
     "generate-types": "wrangler types",
@@ -18,6 +20,8 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^13.7.0",
+    "@videojs/hlsjs-video": "10.8.0",
+    "@videojs/html": "10.8.0",
     "astro": "^6.4.8",
     "postal-mime": "^2.7.4"
   },

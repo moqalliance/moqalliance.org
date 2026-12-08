@@ -1,0 +1,82 @@
+---
+import DemoqedVideoLayout from "../../../layouts/DemoqedVideoLayout.astro";
+import TalkPoster from "../../../components/demoqed/TalkPoster.astro";
+import { demoqedEvent, demoqedTalks } from "../../../data/demoqed-2026-talks";
+import {
+	formatCompanies,
+	formatSpeakers,
+	formatTimestamp,
+	getTalkHref,
+} from "../../../lib/demoqed-2026";
+
+const firstTalk = demoqedTalks[0];
+const totalSeconds = demoqedTalks.reduce((sum, talk) => sum + talk.durationSeconds, 0);
+---
+
+<DemoqedVideoLayout
+	title={`${demoqedEvent.name} Videos — Talks & Transcripts`}
+	description={demoqedEvent.description}
+	canonicalPath={demoqedEvent.playlistPath}
+	currentSection="playlist"
+>
+	<section class="dq-playlist-hero">
+		<p class="dq-kicker">
+			{demoqedEvent.date} · {demoqedEvent.venue} · {demoqedEvent.location}
+		</p>
+		<h1>{demoqedEvent.name} Talks</h1>
+		<p>{demoqedEvent.description}</p>
+
+		{
+			firstTalk && (
+				<div class="dq-playlist-hero-actions">
+					<a class="dq-btn" href={getTalkHref(firstTalk.slug)}>
+						{demoqedTalks.length === 1 ? "Watch talk →" : "Start watching →"}
+					</a>
+					<span class="dq-meta-line">
+						{`${demoqedTalks.length} ${demoqedTalks.length === 1 ? "talk" : "talks"}${totalSeconds > 0 ? ` · ${formatTimestamp(totalSeconds)} total` : ""}`}
+					</span>
+				</div>
+			)
+		}
+	</section>
+
+	{
+		demoqedTalks.length > 0 ? (
+			<ol class="dq-playlist-list" aria-label={`${demoqedEvent.name} talks in agenda order`}>
+				{demoqedTalks.map((talk) => {
+					const companies = formatCompanies(talk.speakers);
+					return (
+						<li>
+							<a
+								class="dq-playlist-card"
+								href={getTalkHref(talk.slug)}
+								style={talk.accentHue !== undefined ? `--talk-h:${talk.accentHue}` : undefined}
+							>
+								<TalkPoster talk={talk} />
+								<div class="dq-playlist-card-body">
+									<div class="dq-playlist-card-speakers">
+										{formatSpeakers(talk.speakers)}
+										{companies && ` · ${companies}`}
+									</div>
+									<h2 class="dq-playlist-card-title">{talk.title}</h2>
+									<p class="dq-playlist-card-desc">{talk.shortDescription}</p>
+								</div>
+							</a>
+						</li>
+					);
+				})}
+			</ol>
+		) : (
+			<section class="dq-empty-state">
+				<h2>Talk recordings coming soon</h2>
+				<p>
+					Videos, chapters, summaries, and corrected transcripts from {demoqedEvent.name} will
+					appear here in agenda order.
+				</p>
+				<a class="dq-btn" href={demoqedEvent.conferencePath}>
+					Back to {demoqedEvent.name}
+				</a>
+			</section>
+		)
+	}
+</DemoqedVideoLayout>

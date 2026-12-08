@@ -1,0 +1,1676 @@
+{
+  "chapters": [
+    {
+      "startSeconds": 0,
+      "title": "Separating MoQ Transport from streaming formats",
+      "summary": "Will Law explains why MOQT is a payload-agnostic pub/sub transport and why the IETF is standardizing streaming formats like MSF and CMSF on top of it."
+    },
+    {
+      "startSeconds": 156.48,
+      "title": "Inside MSF and the catalog track",
+      "summary": "He outlines MSF’s commercial media features, walks through the JSON catalog structure and delta updates, and warns against publishing redundant catalog objects every second."
+    },
+    {
+      "startSeconds": 442.44,
+      "title": "Track properties, namespaces, and groups",
+      "summary": "Law covers key catalog track metadata including slash-delimited UTF-8 namespaces, render groups for synchronized playback, alternate groups for ABR switching, and init segment signaling."
+    },
+    {
+      "startSeconds": 637.02,
+      "title": "MSF URLs and catalog variable substitution",
+      "summary": "He shows how moqt:// URLs with #msf: fragments address relays and tracks, and how %variable% substitution enables personalized ad tracks without breaking catalog caching."
+    },
+    {
+      "startSeconds": 742.68,
+      "title": "Media and Event Timeline tracks",
+      "summary": "Law introduces Media Timeline tracks for seeking into past media using wall-clock time or group locations, and Event Timeline tracks for syncing third-party metadata such as sports scores or SCTE-35 cues."
+    },
+    {
+      "startSeconds": 868.62,
+      "title": "CMSF, DRM, and LOCMAF optimization",
+      "summary": "He explains how CMSF adds CMAF packaging, CENC, and reusable DRM references, and highlights Eyevinn’s LOCMAF delta-encoding of moof boxes to cut wire overhead."
+    },
+    {
+      "startSeconds": 957.84,
+      "title": "Fast ABR switching demo and IETF roadmap",
+      "summary": "Law demonstrates MOQtail’s multi-variant fast switching at ~670 ms latency using multi-GOP track triplets, then invites attendees to file MSF/CMSF issues and join upcoming IETF meetings."
+    }
+  ],
+  "transcript": [
+    {
+      "startSeconds": 9.84,
+      "endSeconds": 13.44,
+      "text": "Today, I want to talk to you about something that keeps coming up in conversations."
+    },
+    {
+      "startSeconds": 13.44,
+      "endSeconds": 15.36,
+      "text": "People tell me they're streaming MoQ,"
+    },
+    {
+      "startSeconds": 15.895,
+      "endSeconds": 18.935,
+      "text": "and they don't realize there's an awful lot of ambiguity"
+    },
+    {
+      "startSeconds": 18.935,
+      "endSeconds": 20.295,
+      "text": "in that statement, right?"
+    },
+    {
+      "startSeconds": 20.295,
+      "endSeconds": 24.295,
+      "text": "Because it's driven by the fact that Media over QUIC is a terrible"
+    },
+    {
+      "startSeconds": 24.295,
+      "endSeconds": 28.055,
+      "text": "name for Media over QUIC, and we've seen it come up today, right?"
+    },
+    {
+      "startSeconds": 28.055,
+      "endSeconds": 30.615,
+      "text": "We have talks on robotics. We're going to have talks on drones."
+    },
+    {
+      "startSeconds": 31.7,
+      "endSeconds": 33.38,
+      "text": "I can run everything over QUIC,"
+    },
+    {
+      "startSeconds": 33.38,
+      "endSeconds": 36.74,
+      "text": "but all the demos you've seen are probably happening over WebTransport, right?"
+    },
+    {
+      "startSeconds": 36.74,
+      "endSeconds": 38.42,
+      "text": "So it doesn't need to be media,"
+    },
+    {
+      "startSeconds": 38.66,
+      "endSeconds": 41.06,
+      "text": "and it doesn't need to be directly over QUIC."
+    },
+    {
+      "startSeconds": 41.38,
+      "endSeconds": 44.82,
+      "text": "And in fact, MoQ Transport is a payload-agnostic"
+    },
+    {
+      "startSeconds": 44.995,
+      "endSeconds": 49.475,
+      "text": "transport pub/sub system for moving binary objects from subscribers—"
+    },
+    {
+      "startSeconds": 49.475,
+      "endSeconds": 51.635,
+      "text": "From publishers to subscribers. Right?"
+    },
+    {
+      "startSeconds": 52.035,
+      "endSeconds": 55.715,
+      "text": "So when we want to deliver media over MoQ Transport,"
+    },
+    {
+      "startSeconds": 56.035,
+      "endSeconds": 58.195,
+      "text": "we need some other standard or some other"
+    },
+    {
+      "startSeconds": 58.96,
+      "endSeconds": 61.76,
+      "text": "convention for how we're going to map media payloads"
+    },
+    {
+      "startSeconds": 61.76,
+      "endSeconds": 64.72,
+      "text": "to the binary payloads that are transmitted by MoQ."
+    },
+    {
+      "startSeconds": 64.72,
+      "endSeconds": 68.24,
+      "text": "And we can have many of these, right? There's no limit to the number of them."
+    },
+    {
+      "startSeconds": 68.4,
+      "endSeconds": 73.045,
+      "text": "The analog is HTTP is the delivery layer, and this is the part that doesn't"
+    },
+    {
+      "startSeconds": 73.045,
+      "endSeconds": 76.245,
+      "text": "understand anything about media, doesn't know it's moving media."
+    },
+    {
+      "startSeconds": 76.325,
+      "endSeconds": 80.485,
+      "text": "And then we introduce a layer that does understand it's moving media."
+    },
+    {
+      "startSeconds": 80.885,
+      "endSeconds": 85.125,
+      "text": "So at the IETF, we've separated these, and CDNs"
+    },
+    {
+      "startSeconds": 85.33,
+      "endSeconds": 87.57,
+      "text": "are going to be deploying this agnostic"
+    },
+    {
+      "startSeconds": 87.97,
+      "endSeconds": 92.05,
+      "text": "network essentially of relay servers that can move all types of payloads."
+    },
+    {
+      "startSeconds": 92.21,
+      "endSeconds": 94.77,
+      "text": "And then when we want to build players and applications,"
+    },
+    {
+      "startSeconds": 95.81,
+      "endSeconds": 98.05,
+      "text": "we're standardizing two different streaming formats."
+    },
+    {
+      "startSeconds": 98.085,
+      "endSeconds": 99.765,
+      "text": "They're not the only ones you can use,"
+    },
+    {
+      "startSeconds": 99.765,
+      "endSeconds": 102.165,
+      "text": "but these are the ones the IETF is standardizing."
+    },
+    {
+      "startSeconds": 102.165,
+      "endSeconds": 106.165,
+      "text": "And this is going to be what I'm talking to you about in my 15 minutes today, right?"
+    },
+    {
+      "startSeconds": 106.325,
+      "endSeconds": 110.005,
+      "text": "We've got the two of them. They're developed by the IETF. MSF"
+    },
+    {
+      "startSeconds": 110.3,
+      "endSeconds": 114.46,
+      "text": "is not Doctors Without Frontiers. It's MOQT Streaming Format."
+    },
+    {
+      "startSeconds": 114.46,
+      "endSeconds": 116.54,
+      "text": "So the name on the can is what it is."
+    },
+    {
+      "startSeconds": 116.54,
+      "endSeconds": 119.66,
+      "text": "So media streaming format for use with MoQ Transport."
+    },
+    {
+      "startSeconds": 120.06,
+      "endSeconds": 124.775,
+      "text": "And CMSF is a long-winded CMAF-compliant MOQT"
+    },
+    {
+      "startSeconds": 124.775,
+      "endSeconds": 127.655,
+      "text": "Streaming Format. Basically, it's going to extend"
+    },
+    {
+      "startSeconds": 127.655,
+      "endSeconds": 131.975,
+      "text": "MSF by adding CMAF. I'll get into the details of that later."
+    },
+    {
+      "startSeconds": 133.015,
+      "endSeconds": 134.775,
+      "text": "All of this is built by real people."
+    },
+    {
+      "startSeconds": 134.775,
+      "endSeconds": 138.99,
+      "text": "In fact, a lot of people sitting in the room are people who work on these protocols,"
+    },
+    {
+      "startSeconds": 138.99,
+      "endSeconds": 141.55,
+      "text": "and a lot of people think they're developed in"
+    },
+    {
+      "startSeconds": 142.27,
+      "endSeconds": 145.15,
+      "text": "dark offices, deep inside corporations. They're not."
+    },
+    {
+      "startSeconds": 145.15,
+      "endSeconds": 148.43,
+      "text": "They're mostly negotiated and argued to death sometimes"
+    },
+    {
+      "startSeconds": 148.59,
+      "endSeconds": 153.195,
+      "text": "around tables or at boats at IBC or inside workshops at Boulder."
+    },
+    {
+      "startSeconds": 153.195,
+      "endSeconds": 155.915,
+      "text": "So a lot of activity, and it's all very accessible"
+    },
+    {
+      "startSeconds": 155.995,
+      "endSeconds": 157.115,
+      "text": "and very open."
+    },
+    {
+      "startSeconds": 157.595,
+      "endSeconds": 160.635,
+      "text": "So at a very high level with MSF, what is in the box?"
+    },
+    {
+      "startSeconds": 160.955,
+      "endSeconds": 165.355,
+      "text": "MSF is intended to be the protocol that you can use to deliver commercial"
+    },
+    {
+      "startSeconds": 165.5,
+      "endSeconds": 167.5,
+      "text": "and reliable media content, right?"
+    },
+    {
+      "startSeconds": 167.5,
+      "endSeconds": 170.86,
+      "text": "It's supporting video codecs and audio codecs and a mixture of them."
+    },
+    {
+      "startSeconds": 171.1,
+      "endSeconds": 174.62,
+      "text": "We have the notion of a catalog track. This comes from MSF."
+    },
+    {
+      "startSeconds": 174.7,
+      "endSeconds": 176.38,
+      "text": "We have things called timeline tracks."
+    },
+    {
+      "startSeconds": 176.38,
+      "endSeconds": 179.615,
+      "text": "We have token-based auth. We have end-to-end encryption."
+    },
+    {
+      "startSeconds": 179.695,
+      "endSeconds": 181.535,
+      "text": "We have caption and subtitles."
+    },
+    {
+      "startSeconds": 181.775,
+      "endSeconds": 186.815,
+      "text": "We have latency both from real-time media up to interactive and even to VOD,"
+    },
+    {
+      "startSeconds": 186.815,
+      "endSeconds": 188.975,
+      "text": "which we think of as infinite latency."
+    },
+    {
+      "startSeconds": 189.375,
+      "endSeconds": 191.535,
+      "text": "Content encryption, client-side ABR,"
+    },
+    {
+      "startSeconds": 192.91,
+      "endSeconds": 195.39,
+      "text": "the ability to do interstitial advertising,"
+    },
+    {
+      "startSeconds": 195.39,
+      "endSeconds": 198.19,
+      "text": "which is what we were talking about at FOMS this morning,"
+    },
+    {
+      "startSeconds": 198.43,
+      "endSeconds": 200.11,
+      "text": "and then logs and analytics."
+    },
+    {
+      "startSeconds": 200.11,
+      "endSeconds": 201.39,
+      "text": "So a lot of the"
+    },
+    {
+      "startSeconds": 202.43,
+      "endSeconds": 205.79,
+      "text": "features that history has taught us with HLS and DASH that we need"
+    },
+    {
+      "startSeconds": 205.79,
+      "endSeconds": 210.405,
+      "text": "to bring to the table, we're trying to bring them to MoQ by using MSF."
+    },
+    {
+      "startSeconds": 210.885,
+      "endSeconds": 212.165,
+      "text": "At a very high level,"
+    },
+    {
+      "startSeconds": 212.885,
+      "endSeconds": 214.885,
+      "text": "it works with something called a catalog."
+    },
+    {
+      "startSeconds": 214.885,
+      "endSeconds": 218.165,
+      "text": "A catalog is a track like any other track."
+    },
+    {
+      "startSeconds": 218.245,
+      "endSeconds": 223.0,
+      "text": "So if I'm a publisher, I'm producing the stack shown here, and my catalog"
+    },
+    {
+      "startSeconds": 223.72,
+      "endSeconds": 226.6,
+      "text": "exists with a relay distribution network."
+    },
+    {
+      "startSeconds": 226.6,
+      "endSeconds": 228.76,
+      "text": "I show the relays as having lots of pieces."
+    },
+    {
+      "startSeconds": 228.76,
+      "endSeconds": 232.6,
+      "text": "People think they're like monolithic simple objects. Alan's going to talk later."
+    },
+    {
+      "startSeconds": 232.6,
+      "endSeconds": 233.0,
+      "text": "They're not."
+    },
+    {
+      "startSeconds": 233.0,
+      "endSeconds": 236.6,
+      "text": "They're pretty complex beasts with a lot of optimization problems in them."
+    },
+    {
+      "startSeconds": 237.0,
+      "endSeconds": 238.925,
+      "text": "So to begin playback with MSF,"
+    },
+    {
+      "startSeconds": 240.125,
+      "endSeconds": 244.205,
+      "text": "my subscriber subscribes to the catalog track. It's a well-known name,"
+    },
+    {
+      "startSeconds": 244.445,
+      "endSeconds": 245.965,
+      "text": "so it knows how to retrieve it."
+    },
+    {
+      "startSeconds": 245.965,
+      "endSeconds": 249.725,
+      "text": "Right? And that catalog is gonna come back and conveniently for us humans,"
+    },
+    {
+      "startSeconds": 249.805,
+      "endSeconds": 252.125,
+      "text": "we made it JSON. It's very easy for us to read."
+    },
+    {
+      "startSeconds": 252.62,
+      "endSeconds": 256.54,
+      "text": "And it's a JSON that you could take one look at and probably write a parser for it."
+    },
+    {
+      "startSeconds": 256.54,
+      "endSeconds": 258.46,
+      "text": "It's not complex at all. It's a menu."
+    },
+    {
+      "startSeconds": 258.46,
+      "endSeconds": 261.82,
+      "text": "It's a list of everything else that publisher is producing."
+    },
+    {
+      "startSeconds": 261.98,
+      "endSeconds": 266.185,
+      "text": "So it chooses two of the tracks, video and audio, and then we can get"
+    },
+    {
+      "startSeconds": 266.505,
+      "endSeconds": 269.465,
+      "text": "our lovely tones of Big Buck Bunny. And"
+    },
+    {
+      "startSeconds": 269.785,
+      "endSeconds": 272.105,
+      "text": "this is simply how media can play"
+    },
+    {
+      "startSeconds": 274.025,
+      "endSeconds": 274.905,
+      "text": "over MSF."
+    },
+    {
+      "startSeconds": 276.63,
+      "endSeconds": 279.67,
+      "text": "I realize that may trigger some people. I should have given you a warning."
+    },
+    {
+      "startSeconds": 279.67,
+      "endSeconds": 283.11,
+      "text": "Sorry about that. So catalog structure. I mentioned it's JSON."
+    },
+    {
+      "startSeconds": 283.11,
+      "endSeconds": 287.19,
+      "text": "It looks pretty simple here. Here's sort of a pseudocode version of a catalog."
+    },
+    {
+      "startSeconds": 287.67,
+      "endSeconds": 291.175,
+      "text": "I've got a root which contains a bunch of meta information,"
+    },
+    {
+      "startSeconds": 291.175,
+      "endSeconds": 293.335,
+      "text": "including when we made the catalog,"
+    },
+    {
+      "startSeconds": 293.495,
+      "endSeconds": 297.015,
+      "text": "and then it's a list of tracks essentially, which is an array of tracks."
+    },
+    {
+      "startSeconds": 297.095,
+      "endSeconds": 300.215,
+      "text": "On the right, here's an example of a real-world catalog."
+    },
+    {
+      "startSeconds": 300.215,
+      "endSeconds": 303.185,
+      "text": "This is a simple one, just single audio and video."
+    },
+    {
+      "startSeconds": 303.185,
+      "endSeconds": 306.945,
+      "text": "And you can see for each of my tracks, I have a list of track properties,"
+    },
+    {
+      "startSeconds": 306.945,
+      "endSeconds": 312.145,
+      "text": "many of which will be familiar to you if you use MSE or any type of segmented media"
+    },
+    {
+      "startSeconds": 312.804,
+      "endSeconds": 313.764,
+      "text": "today."
+    },
+    {
+      "startSeconds": 314.404,
+      "endSeconds": 315.764,
+      "text": "This is a simple catalog."
+    },
+    {
+      "startSeconds": 315.764,
+      "endSeconds": 319.284,
+      "text": "If you want to see a more complex one, this has three AVC tracks,"
+    },
+    {
+      "startSeconds": 319.284,
+      "endSeconds": 323.684,
+      "text": "three HEVC tracks, six audio tracks, and two full DRMs,"
+    },
+    {
+      "startSeconds": 323.684,
+      "endSeconds": 326.564,
+      "text": "and it's about 9 kilobytes uncompressed."
+    },
+    {
+      "startSeconds": 326.759,
+      "endSeconds": 330.839,
+      "text": "So not crazy big either and certainly smaller than a DASH manifest,"
+    },
+    {
+      "startSeconds": 331.639,
+      "endSeconds": 333.159,
+      "text": "for equivalent size."
+    },
+    {
+      "startSeconds": 336.439,
+      "endSeconds": 340.279,
+      "text": "Catalog updating. So when we publish a catalog, a catalog is a track."
+    },
+    {
+      "startSeconds": 340.279,
+      "endSeconds": 343.334,
+      "text": "Right? We publish a complete version."
+    },
+    {
+      "startSeconds": 343.574,
+      "endSeconds": 346.694,
+      "text": "In other words, the latest state"
+    },
+    {
+      "startSeconds": 346.694,
+      "endSeconds": 348.934,
+      "text": "of what we're publishing on the publisher"
+    },
+    {
+      "startSeconds": 348.934,
+      "endSeconds": 352.374,
+      "text": "in object zero of each group of the catalog track."
+    },
+    {
+      "startSeconds": 352.694,
+      "endSeconds": 356.214,
+      "text": "And then after that, if we have changes, we can publish delta updates."
+    },
+    {
+      "startSeconds": 356.489,
+      "endSeconds": 359.529,
+      "text": "So I might just have one small change that I want to my catalog."
+    },
+    {
+      "startSeconds": 359.529,
+      "endSeconds": 361.289,
+      "text": "I don't have to republish the whole thing."
+    },
+    {
+      "startSeconds": 361.289,
+      "endSeconds": 365.529,
+      "text": "Say I define 16 tracks and I just change the bitrate on one of them."
+    },
+    {
+      "startSeconds": 365.609,
+      "endSeconds": 368.889,
+      "text": "I can just issue a delta update and just change that bitrate."
+    },
+    {
+      "startSeconds": 369.184,
+      "endSeconds": 371.104,
+      "text": "But it does mean as I go along,"
+    },
+    {
+      "startSeconds": 371.104,
+      "endSeconds": 375.904,
+      "text": "I may have no delta updates or I may have several in a track."
+    },
+    {
+      "startSeconds": 375.904,
+      "endSeconds": 379.824,
+      "text": "But in order to get the latest version of my catalog,"
+    },
+    {
+      "startSeconds": 380.144,
+      "endSeconds": 383.199,
+      "text": "I want to subscribe"
+    },
+    {
+      "startSeconds": 383.199,
+      "endSeconds": 386.399,
+      "text": "with a location filter with the StartGroup set to 1."
+    },
+    {
+      "startSeconds": 386.479,
+      "endSeconds": 390.799,
+      "text": "That is going to give me the last group start that was published."
+    },
+    {
+      "startSeconds": 390.799,
+      "endSeconds": 392.959,
+      "text": "In other words, the last green object here,"
+    },
+    {
+      "startSeconds": 393.374,
+      "endSeconds": 396.014,
+      "text": "and then I use any delta updates,"
+    },
+    {
+      "startSeconds": 396.334,
+      "endSeconds": 399.694,
+      "text": "apply them sequentially in order to get the final state of my object."
+    },
+    {
+      "startSeconds": 400.254,
+      "endSeconds": 402.974,
+      "text": "So it is quite simple. What I do see in practice..."
+    },
+    {
+      "startSeconds": 403.134,
+      "endSeconds": 407.429,
+      "text": "And here's a screenshot from a player I won't mention because it's not important,"
+    },
+    {
+      "startSeconds": 407.429,
+      "endSeconds": 409.909,
+      "text": "but here we see the catalog updating every second."
+    },
+    {
+      "startSeconds": 410.229,
+      "endSeconds": 413.829,
+      "text": "This is not a good idea because if I go into this—and by the way,"
+    },
+    {
+      "startSeconds": 413.829,
+      "endSeconds": 417.749,
+      "text": "there's a plugin now for Chrome for WebTransport; it's awesome."
+    },
+    {
+      "startSeconds": 417.749,
+      "endSeconds": 419.909,
+      "text": "You can go inside, look at the streams and the payloads."
+    },
+    {
+      "startSeconds": 420.244,
+      "endSeconds": 422.484,
+      "text": "We can see that each catalog here is identical."
+    },
+    {
+      "startSeconds": 422.484,
+      "endSeconds": 425.284,
+      "text": "The only thing changing is the generatedAt timestamp."
+    },
+    {
+      "startSeconds": 425.364,
+      "endSeconds": 428.884,
+      "text": "There's no point in issuing a new catalog if nothing has changed."
+    },
+    {
+      "startSeconds": 429.204,
+      "endSeconds": 431.204,
+      "text": "And in fact, you can say that as a rule:"
+    },
+    {
+      "startSeconds": 431.204,
+      "endSeconds": 434.429,
+      "text": "only send a catalog update if something has changed."
+    },
+    {
+      "startSeconds": 434.429,
+      "endSeconds": 436.989,
+      "text": "Otherwise, you can send one for the entire broadcast."
+    },
+    {
+      "startSeconds": 436.989,
+      "endSeconds": 441.789,
+      "text": "All right? If what you're sending has not changed, don't send a catalog update."
+    },
+    {
+      "startSeconds": 443.469,
+      "endSeconds": 444.989,
+      "text": "There are many track properties,"
+    },
+    {
+      "startSeconds": 444.989,
+      "endSeconds": 447.904,
+      "text": "and I don't have enough time in this talk to go through all of them."
+    },
+    {
+      "startSeconds": 447.904,
+      "endSeconds": 452.064,
+      "text": "A lot of these properties like the ones in yellow—codec, framerate, bitrate,"
+    },
+    {
+      "startSeconds": 452.064,
+      "endSeconds": 457.184,
+      "text": "width, height—are going to be standard across any type of media distribution system."
+    },
+    {
+      "startSeconds": 457.184,
+      "endSeconds": 460.019,
+      "text": "And there are a lot of other ones there that really help us meet"
+    },
+    {
+      "startSeconds": 460.019,
+      "endSeconds": 465.059,
+      "text": "some of those other requirements that we saw that we wanted for MSF."
+    },
+    {
+      "startSeconds": 465.539,
+      "endSeconds": 468.739,
+      "text": "I'll look at a few of them in detail. So track namespace,"
+    },
+    {
+      "startSeconds": 468.739,
+      "endSeconds": 471.059,
+      "text": "this is represented as a JSON string."
+    },
+    {
+      "startSeconds": 471.219,
+      "endSeconds": 474.884,
+      "text": "So we define any object in our cache by the concatenation"
+    },
+    {
+      "startSeconds": 474.884,
+      "endSeconds": 480.004,
+      "text": "essentially of its scope, its namespace, its name, its group ID, and its object ID."
+    },
+    {
+      "startSeconds": 480.404,
+      "endSeconds": 484.724,
+      "text": "And here, the slash character is reserved, and it indicates the tuple boundaries."
+    },
+    {
+      "startSeconds": 484.724,
+      "endSeconds": 487.764,
+      "text": "So in fact, I can change those track namespaces."
+    },
+    {
+      "startSeconds": 487.764,
+      "endSeconds": 488.724,
+      "text": "They would look like this."
+    },
+    {
+      "startSeconds": 489.709,
+      "endSeconds": 491.949,
+      "text": "Namespaces are just arrays of bytes"
+    },
+    {
+      "startSeconds": 493.309,
+      "endSeconds": 497.949,
+      "text": "when we get down to the server level, but to work with them in our catalogs,"
+    },
+    {
+      "startSeconds": 498.349,
+      "endSeconds": 503.069,
+      "text": "we use slash and we use typically UTF-8. The names themselves"
+    },
+    {
+      "startSeconds": 503.549,
+      "endSeconds": 507.824,
+      "text": "are pretty simple. We used to allow empty name as a valid name."
+    },
+    {
+      "startSeconds": 507.824,
+      "endSeconds": 511.344,
+      "text": "I don't know if you knew. I think it changed last week, so we don't allow"
+    },
+    {
+      "startSeconds": 511.424,
+      "endSeconds": 513.824,
+      "text": "names. Not important."
+    },
+    {
+      "startSeconds": 514.144,
+      "endSeconds": 517.104,
+      "text": "The slash character in the name has no particular meaning, right?"
+    },
+    {
+      "startSeconds": 517.104,
+      "endSeconds": 520.224,
+      "text": "There's no tuple boundary. The name is just a single instance."
+    },
+    {
+      "startSeconds": 520.729,
+      "endSeconds": 525.689,
+      "text": "So this is how we name the tracks that we're publishing inside MSF."
+    },
+    {
+      "startSeconds": 526.649,
+      "endSeconds": 528.889,
+      "text": "There's also a concept of render groups."
+    },
+    {
+      "startSeconds": 528.889,
+      "endSeconds": 531.929,
+      "text": "So if I'm a publisher and I'm making a set of video"
+    },
+    {
+      "startSeconds": 531.929,
+      "endSeconds": 534.809,
+      "text": "and audio and they're intended to accompany"
+    },
+    {
+      "startSeconds": 534.809,
+      "endSeconds": 538.354,
+      "text": "each other, I put them inside something called a render group,"
+    },
+    {
+      "startSeconds": 538.354,
+      "endSeconds": 541.954,
+      "text": "and I can give it any name I like, but I just typically call it group one."
+    },
+    {
+      "startSeconds": 541.954,
+      "endSeconds": 545.314,
+      "text": "And this says that this video and this audio should go with each other."
+    },
+    {
+      "startSeconds": 545.954,
+      "endSeconds": 546.594,
+      "text": "Importantly,"
+    },
+    {
+      "startSeconds": 548.034,
+      "endSeconds": 551.554,
+      "text": "the media time is aligned, but the group IDs don't have to be aligned."
+    },
+    {
+      "startSeconds": 551.609,
+      "endSeconds": 553.289,
+      "text": "I might have 4-second"
+    },
+    {
+      "startSeconds": 553.449,
+      "endSeconds": 557.609,
+      "text": "groups for the video and 2-second groups or datagrams"
+    },
+    {
+      "startSeconds": 557.609,
+      "endSeconds": 559.049,
+      "text": "for the audio. Right?"
+    },
+    {
+      "startSeconds": 559.609,
+      "endSeconds": 563.369,
+      "text": "It's not a requirement that the group duration is consistent"
+    },
+    {
+      "startSeconds": 563.529,
+      "endSeconds": 564.889,
+      "text": "across the tracks."
+    },
+    {
+      "startSeconds": 565.894,
+      "endSeconds": 567.654,
+      "text": "But then to define ABR,"
+    },
+    {
+      "startSeconds": 567.654,
+      "endSeconds": 572.614,
+      "text": "I have something called an alt group, alternate group. And all this says is, hey,"
+    },
+    {
+      "startSeconds": 573.014,
+      "endSeconds": 575.494,
+      "text": "alt group number one, I've got three video tracks."
+    },
+    {
+      "startSeconds": 575.574,
+      "endSeconds": 577.814,
+      "text": "I only want to play one of these at a time."
+    },
+    {
+      "startSeconds": 577.814,
+      "endSeconds": 581.469,
+      "text": "It's an instruction to the player that this is a switching set,"
+    },
+    {
+      "startSeconds": 581.469,
+      "endSeconds": 583.389,
+      "text": "to use DASH terminology."
+    },
+    {
+      "startSeconds": 583.789,
+      "endSeconds": 586.989,
+      "text": "And the same for audio. So I can just give them any name I like."
+    },
+    {
+      "startSeconds": 586.989,
+      "endSeconds": 591.229,
+      "text": "I'll put the audio into one alt group and the video"
+    },
+    {
+      "startSeconds": 591.229,
+      "endSeconds": 591.869,
+      "text": "into another."
+    },
+    {
+      "startSeconds": 592.204,
+      "endSeconds": 596.684,
+      "text": "So my render groups and my alt groups tell me how to align my media and,"
+    },
+    {
+      "startSeconds": 596.924,
+      "endSeconds": 600.204,
+      "text": "how to present them together."
+    },
+    {
+      "startSeconds": 601.324,
+      "endSeconds": 605.084,
+      "text": "When I do CMAF, I have to transmit init segments. We have three ways to do that."
+    },
+    {
+      "startSeconds": 605.084,
+      "endSeconds": 608.759,
+      "text": "The one way is just put it in as base64. That's an actual init."
+    },
+    {
+      "startSeconds": 608.759,
+      "endSeconds": 611.479,
+      "text": "It's kind of long, but mostly machines don't care."
+    },
+    {
+      "startSeconds": 611.639,
+      "endSeconds": 614.039,
+      "text": "And we also put it at the end of the catalog"
+    },
+    {
+      "startSeconds": 614.039,
+      "endSeconds": 617.959,
+      "text": "so that when we're reading through it, we don't have to"
+    },
+    {
+      "startSeconds": 617.959,
+      "endSeconds": 619.489,
+      "text": "page our way down through a bunch of init segments."
+    },
+    {
+      "startSeconds": 619.489,
+      "endSeconds": 621.729,
+      "text": "And this works just perfectly fine."
+    },
+    {
+      "startSeconds": 622.049,
+      "endSeconds": 625.089,
+      "text": "We also allow you to put it as a track property,"
+    },
+    {
+      "startSeconds": 625.249,
+      "endSeconds": 627.969,
+      "text": "meaning it's invariable over the lifetime of the track,"
+    },
+    {
+      "startSeconds": 627.969,
+      "endSeconds": 629.569,
+      "text": "so you don't put it in your catalog."
+    },
+    {
+      "startSeconds": 629.569,
+      "endSeconds": 631.889,
+      "text": "And if it's going to change during the life of your track,"
+    },
+    {
+      "startSeconds": 632.094,
+      "endSeconds": 634.334,
+      "text": "then you can add it as an object property."
+    },
+    {
+      "startSeconds": 634.334,
+      "endSeconds": 637.374,
+      "text": "So three different ways to send init segments."
+    },
+    {
+      "startSeconds": 638.174,
+      "endSeconds": 640.334,
+      "text": "We have a way to define URLs."
+    },
+    {
+      "startSeconds": 640.334,
+      "endSeconds": 644.574,
+      "text": "So a lot of MoQ demos today, it asks you how to connect to a relay,"
+    },
+    {
+      "startSeconds": 644.574,
+      "endSeconds": 646.974,
+      "text": "and then it gives you the namespace name in a separate"
+    },
+    {
+      "startSeconds": 647.749,
+      "endSeconds": 650.309,
+      "text": "data field. Right? But there is a defined way."
+    },
+    {
+      "startSeconds": 650.309,
+      "endSeconds": 655.189,
+      "text": "This is what the URL for MSF looks like. The protocol is MOQT."
+    },
+    {
+      "startSeconds": 655.189,
+      "endSeconds": 656.629,
+      "text": "We get the host, the path,"
+    },
+    {
+      "startSeconds": 656.629,
+      "endSeconds": 660.629,
+      "text": "and the query args are all helping you connect to the relay server."
+    },
+    {
+      "startSeconds": 661.334,
+      "endSeconds": 664.054,
+      "text": "And then the fragment part has a prefix."
+    },
+    {
+      "startSeconds": 664.054,
+      "endSeconds": 667.414,
+      "text": "And this says the rest of this is an MSF URL."
+    },
+    {
+      "startSeconds": 667.734,
+      "endSeconds": 672.454,
+      "text": "And MSF defines the syntax for everything to the right of that prefix."
+    },
+    {
+      "startSeconds": 672.454,
+      "endSeconds": 674.374,
+      "text": "In this case, it's a namespace name,"
+    },
+    {
+      "startSeconds": 674.699,
+      "endSeconds": 679.259,
+      "text": "and then we define key-value pairs that we can pass in, things like tokens."
+    },
+    {
+      "startSeconds": 679.819,
+      "endSeconds": 683.179,
+      "text": "And there's a number of reserved tokens, but I won't go into them now."
+    },
+    {
+      "startSeconds": 683.659,
+      "endSeconds": 685.259,
+      "text": "We have a cool feature in catalogs."
+    },
+    {
+      "startSeconds": 685.259,
+      "endSeconds": 688.904,
+      "text": "It's pretty simple, but I think can open up flexibility"
+    },
+    {
+      "startSeconds": 688.904,
+      "endSeconds": 692.904,
+      "text": "for catalogs. So say I want to do advertising like we see on the right."
+    },
+    {
+      "startSeconds": 692.904,
+      "endSeconds": 697.064,
+      "text": "I want a track that's going to carry custom advertising to a million viewers,"
+    },
+    {
+      "startSeconds": 697.544,
+      "endSeconds": 699.704,
+      "text": "but I want to cache that catalog, right?"
+    },
+    {
+      "startSeconds": 699.704,
+      "endSeconds": 702.984,
+      "text": "I don't want to have a million different catalogs. So how do I do that?"
+    },
+    {
+      "startSeconds": 703.144,
+      "endSeconds": 707.249,
+      "text": "So what we do in our catalog—we have a substitution syntax."
+    },
+    {
+      "startSeconds": 707.249,
+      "endSeconds": 709.489,
+      "text": "It's just using percent. It's very simple."
+    },
+    {
+      "startSeconds": 709.729,
+      "endSeconds": 713.569,
+      "text": "So I would cache catalogs that look like that with userID,"
+    },
+    {
+      "startSeconds": 714.129,
+      "endSeconds": 717.569,
+      "text": "and then I vend a connection URL for each of my users"
+    },
+    {
+      "startSeconds": 717.784,
+      "endSeconds": 719.784,
+      "text": "that includes the userID."
+    },
+    {
+      "startSeconds": 719.944,
+      "endSeconds": 724.264,
+      "text": "And I simply take that userID from my URL,"
+    },
+    {
+      "startSeconds": 724.664,
+      "endSeconds": 728.984,
+      "text": "and before I parse my content, I make my substitution."
+    },
+    {
+      "startSeconds": 729.144,
+      "endSeconds": 733.704,
+      "text": "And now I have a custom track which can be going to an ad decisioning system"
+    },
+    {
+      "startSeconds": 733.909,
+      "endSeconds": 737.349,
+      "text": "or relay that will give me custom advertising for that user"
+    },
+    {
+      "startSeconds": 737.349,
+      "endSeconds": 741.029,
+      "text": "even though I was able to do it from a cached catalog"
+    },
+    {
+      "startSeconds": 741.029,
+      "endSeconds": 741.829,
+      "text": "instance."
+    },
+    {
+      "startSeconds": 743.749,
+      "endSeconds": 745.669,
+      "text": "We have a notion of media timeline."
+    },
+    {
+      "startSeconds": 745.669,
+      "endSeconds": 749.564,
+      "text": "So in MoQ, when you subscribe to a track, you get everything in the future."
+    },
+    {
+      "startSeconds": 749.644,
+      "endSeconds": 752.364,
+      "text": "But what about the past? What if you want to seek back?"
+    },
+    {
+      "startSeconds": 752.524,
+      "endSeconds": 755.644,
+      "text": "For that, we define a track that ties together three attributes"
+    },
+    {
+      "startSeconds": 755.644,
+      "endSeconds": 759.004,
+      "text": "that are very useful for going back in time: the actual media time,"
+    },
+    {
+      "startSeconds": 759.609,
+      "endSeconds": 762.009,
+      "text": "the location, which is the group and ID."
+    },
+    {
+      "startSeconds": 762.009,
+      "endSeconds": 765.929,
+      "text": "This is how we ask for objects in MoQ Transport syntax,"
+    },
+    {
+      "startSeconds": 766.009,
+      "endSeconds": 770.569,
+      "text": "and then wall-clock time. And it looks like this. So as I'm producing,"
+    },
+    {
+      "startSeconds": 771.049,
+      "endSeconds": 772.969,
+      "text": "content from my publisher,"
+    },
+    {
+      "startSeconds": 773.374,
+      "endSeconds": 776.974,
+      "text": "it's just a JSON array, and every time I produce a new group,"
+    },
+    {
+      "startSeconds": 776.974,
+      "endSeconds": 779.454,
+      "text": "I'm going to pump out the tuple of"
+    },
+    {
+      "startSeconds": 780.334,
+      "endSeconds": 782.174,
+      "text": "media time, group, and wall-clock."
+    },
+    {
+      "startSeconds": 782.174,
+      "endSeconds": 786.094,
+      "text": "And what it lets me do is translate any one of those into any one of the other ones,"
+    },
+    {
+      "startSeconds": 786.509,
+      "endSeconds": 789.229,
+      "text": "which is very useful if I've got third-party data,"
+    },
+    {
+      "startSeconds": 789.229,
+      "endSeconds": 791.149,
+      "text": "for example, that I want to sync with my stream."
+    },
+    {
+      "startSeconds": 791.149,
+      "endSeconds": 794.429,
+      "text": "If that comes to me at wall-clock time, I know where to go search for it,"
+    },
+    {
+      "startSeconds": 794.429,
+      "endSeconds": 797.869,
+      "text": "do a fetch, pull it out, and seek to it with MSE."
+    },
+    {
+      "startSeconds": 798.109,
+      "endSeconds": 801.949,
+      "text": "It's useful in DVR. It's useful for VOD. It's useful for going back for highlights,"
+    },
+    {
+      "startSeconds": 803.354,
+      "endSeconds": 804.794,
+      "text": "and it's not that large."
+    },
+    {
+      "startSeconds": 804.794,
+      "endSeconds": 808.874,
+      "text": "Five hours at 2 seconds, 64 kilobytes, and then we can gzip it as well."
+    },
+    {
+      "startSeconds": 809.594,
+      "endSeconds": 812.314,
+      "text": "We could protobuf it later if we want to reduce the size,"
+    },
+    {
+      "startSeconds": 812.314,
+      "endSeconds": 813.754,
+      "text": "but for now, it's just JSON."
+    },
+    {
+      "startSeconds": 814.074,
+      "endSeconds": 817.194,
+      "text": "Now what if we want to sync third-party data with our media?"
+    },
+    {
+      "startSeconds": 817.194,
+      "endSeconds": 819.459,
+      "text": "Right? Sports scores, heartbeats,"
+    },
+    {
+      "startSeconds": 819.459,
+      "endSeconds": 822.979,
+      "text": "drone position as it's flying around, speaker notifications."
+    },
+    {
+      "startSeconds": 823.219,
+      "endSeconds": 825.539,
+      "text": "For that, we define a generic base payload"
+    },
+    {
+      "startSeconds": 826.019,
+      "endSeconds": 828.579,
+      "text": "for all timeline, what we call event timelines."
+    },
+    {
+      "startSeconds": 828.579,
+      "endSeconds": 831.619,
+      "text": "They're driven by some sort of event. We have a property which"
+    },
+    {
+      "startSeconds": 831.944,
+      "endSeconds": 834.344,
+      "text": "is basically initializing all the other data."
+    },
+    {
+      "startSeconds": 834.504,
+      "endSeconds": 838.664,
+      "text": "We have an index, which is one of those three things I mentioned earlier—media time,"
+    },
+    {
+      "startSeconds": 838.744,
+      "endSeconds": 841.784,
+      "text": "location, or wall-clock—and then custom data."
+    },
+    {
+      "startSeconds": 842.184,
+      "endSeconds": 844.264,
+      "text": "So an event timeline track looks like this."
+    },
+    {
+      "startSeconds": 844.899,
+      "endSeconds": 848.899,
+      "text": "This is using location, and I'm giving drone GPS coordinates."
+    },
+    {
+      "startSeconds": 849.619,
+      "endSeconds": 853.219,
+      "text": "Here's an example of sports score data using wall-clock time."
+    },
+    {
+      "startSeconds": 853.699,
+      "endSeconds": 855.699,
+      "text": "So some other spec is gonna define this."
+    },
+    {
+      "startSeconds": 855.699,
+      "endSeconds": 860.099,
+      "text": "Right? We just define the base construct within MSF so that all players understand"
+    },
+    {
+      "startSeconds": 860.654,
+      "endSeconds": 863.454,
+      "text": "how to read it, and also an IANA registry."
+    },
+    {
+      "startSeconds": 863.454,
+      "endSeconds": 868.574,
+      "text": "And here's a SCTE-35 example if you want to do SCTE-35 over event timeline."
+    },
+    {
+      "startSeconds": 869.854,
+      "endSeconds": 871.454,
+      "text": "So I mentioned CMSF"
+    },
+    {
+      "startSeconds": 871.454,
+      "endSeconds": 872.654,
+      "text": "is basically an extension."
+    },
+    {
+      "startSeconds": 872.654,
+      "endSeconds": 875.449,
+      "text": "So we take MSF, we add in CMAF packaging,"
+    },
+    {
+      "startSeconds": 875.449,
+      "endSeconds": 877.849,
+      "text": "we add in Common Encryption, we add in DRM,"
+    },
+    {
+      "startSeconds": 877.929,
+      "endSeconds": 879.769,
+      "text": "and we get ourselves a new format."
+    },
+    {
+      "startSeconds": 879.769,
+      "endSeconds": 883.369,
+      "text": "And CMSF is probably the one you would use on a daily basis"
+    },
+    {
+      "startSeconds": 883.529,
+      "endSeconds": 886.584,
+      "text": "if you're using any type of CMAF-packaged content."
+    },
+    {
+      "startSeconds": 886.744,
+      "endSeconds": 891.704,
+      "text": "I can go into the history of why it wasn't baked into the original spec over beers."
+    },
+    {
+      "startSeconds": 892.584,
+      "endSeconds": 897.224,
+      "text": "The catalog is very similar. I just say, hey, I'm packaging this as CMAF."
+    },
+    {
+      "startSeconds": 897.304,
+      "endSeconds": 900.769,
+      "text": "And if I scroll along for DRM,"
+    },
+    {
+      "startSeconds": 900.769,
+      "endSeconds": 904.849,
+      "text": "we have a pretty concise system. You can declare your DRM"
+    },
+    {
+      "startSeconds": 904.849,
+      "endSeconds": 907.534,
+      "text": "metadata once, and then you just give it a name,"
+    },
+    {
+      "startSeconds": 907.534,
+      "endSeconds": 911.374,
+      "text": "and you can reference it for each of your tracks that are using that later."
+    },
+    {
+      "startSeconds": 911.454,
+      "endSeconds": 913.374,
+      "text": "In real life, it looks like that."
+    },
+    {
+      "startSeconds": 913.374,
+      "endSeconds": 916.094,
+      "text": "Content protection, I give it a name. I call it number one."
+    },
+    {
+      "startSeconds": 916.647,
+      "endSeconds": 919.687,
+      "text": "And then later on in my manifest,"
+    },
+    {
+      "startSeconds": 919.687,
+      "endSeconds": 922.247,
+      "text": "that's all my DRM data down at the bottom."
+    },
+    {
+      "startSeconds": 922.407,
+      "endSeconds": 925.047,
+      "text": "And there's working examples of this."
+    },
+    {
+      "startSeconds": 925.687,
+      "endSeconds": 929.927,
+      "text": "There's also an optimization if you're delivering CMAF, invented by Eyevinn,"
+    },
+    {
+      "startSeconds": 930.652,
+      "endSeconds": 933.372,
+      "text": "where you delta-encode the moof atoms, right?"
+    },
+    {
+      "startSeconds": 933.372,
+      "endSeconds": 936.892,
+      "text": "And for audio, this gives a very nice compression benefit,"
+    },
+    {
+      "startSeconds": 936.892,
+      "endSeconds": 938.972,
+      "text": "23%, you can see from the bottom."
+    },
+    {
+      "startSeconds": 939.212,
+      "endSeconds": 942.332,
+      "text": "So we're not changing CMAF. We're just changing the packaging"
+    },
+    {
+      "startSeconds": 942.572,
+      "endSeconds": 943.692,
+      "text": "that transmits it."
+    },
+    {
+      "startSeconds": 943.692,
+      "endSeconds": 947.987,
+      "text": "So we take CMAF in, we delta-encode the moofs, and then we reconstruct the moof"
+    },
+    {
+      "startSeconds": 947.987,
+      "endSeconds": 952.547,
+      "text": "on the other end because it's MoQ, and we control both sides of the transaction."
+    },
+    {
+      "startSeconds": 952.547,
+      "endSeconds": 957.267,
+      "text": "So this is a further optimization we can apply when using CMAF over MoQ."
+    },
+    {
+      "startSeconds": 958.832,
+      "endSeconds": 960.992,
+      "text": "I wanted time for just one demo,"
+    },
+    {
+      "startSeconds": 960.992,
+      "endSeconds": 965.232,
+      "text": "so I want to show some work from the MOQtail guys who are in the room today."
+    },
+    {
+      "startSeconds": 965.712,
+      "endSeconds": 969.552,
+      "text": "And a lot of people ask me about ABR at very low latency."
+    },
+    {
+      "startSeconds": 969.552,
+      "endSeconds": 972.592,
+      "text": "So what you're going to see here before I start it is"
+    },
+    {
+      "startSeconds": 973.037,
+      "endSeconds": 976.237,
+      "text": "this is a player playing with about 670"
+    },
+    {
+      "startSeconds": 976.237,
+      "endSeconds": 978.477,
+      "text": "milliseconds of end-to-end latency,"
+    },
+    {
+      "startSeconds": 978.637,
+      "endSeconds": 982.717,
+      "text": "and we're going to be switching bitrates: 1080p, 720, 540."
+    },
+    {
+      "startSeconds": 983.437,
+      "endSeconds": 986.157,
+      "text": "Let me see if I can start the video."
+    },
+    {
+      "startSeconds": 987.312,
+      "endSeconds": 991.712,
+      "text": "Right. We're playing a 6-second GOP track. So normally, you can't get latency"
+    },
+    {
+      "startSeconds": 991.712,
+      "endSeconds": 994.512,
+      "text": "600 milliseconds with 6-second GOPs."
+    },
+    {
+      "startSeconds": 994.592,
+      "endSeconds": 997.952,
+      "text": "But in our package, we're defining triplets of GOP intervals."
+    },
+    {
+      "startSeconds": 997.952,
+      "endSeconds": 1000.192,
+      "text": "So we have a 500-millisecond, a 2,000,"
+    },
+    {
+      "startSeconds": 1000.192,
+      "endSeconds": 1003.767,
+      "text": "and a 6,000-millisecond GOP for every bitrate."
+    },
+    {
+      "startSeconds": 1004.247,
+      "endSeconds": 1006.007,
+      "text": "And this is also done with HESP."
+    },
+    {
+      "startSeconds": 1006.007,
+      "endSeconds": 1007.607,
+      "text": "This is done with Low-Latency DASH,"
+    },
+    {
+      "startSeconds": 1007.607,
+      "endSeconds": 1009.927,
+      "text": "but MoQ is very efficient at bringing it into practice."
+    },
+    {
+      "startSeconds": 1009.927,
+      "endSeconds": 1011.287,
+      "text": "So now as we switch down,"
+    },
+    {
+      "startSeconds": 1011.447,
+      "endSeconds": 1016.167,
+      "text": "we're never more than 500 milliseconds away at most from a switching point."
+    },
+    {
+      "startSeconds": 1016.572,
+      "endSeconds": 1020.572,
+      "text": "And you can see as it switches down, it goes to the 2 megabits per second,"
+    },
+    {
+      "startSeconds": 1020.572,
+      "endSeconds": 1024.572,
+      "text": "and then it goes to the more bit-efficient version, which is the 600."
+    },
+    {
+      "startSeconds": 1025.132,
+      "endSeconds": 1027.292,
+      "text": "I switch down again. We repeat the cycle."
+    },
+    {
+      "startSeconds": 1027.292,
+      "endSeconds": 1029.052,
+      "text": "We're going to switch to the half-second,"
+    },
+    {
+      "startSeconds": 1029.052,
+      "endSeconds": 1032.587,
+      "text": "and in this case, it walks through three of the steps."
+    },
+    {
+      "startSeconds": 1032.587,
+      "endSeconds": 1035.307,
+      "text": "And now I start walking my way, switching back up again."
+    },
+    {
+      "startSeconds": 1035.627,
+      "endSeconds": 1037.707,
+      "text": "But the point is you can never have latency"
+    },
+    {
+      "startSeconds": 1037.707,
+      "endSeconds": 1040.907,
+      "text": "lower than the maximum time to a keyframe."
+    },
+    {
+      "startSeconds": 1040.907,
+      "endSeconds": 1044.987,
+      "text": "So you need to go to a scheme like this if you want to operate"
+    },
+    {
+      "startSeconds": 1045.092,
+      "endSeconds": 1047.812,
+      "text": "multi-bitrate at, you know, sub-second intervals."
+    },
+    {
+      "startSeconds": 1047.812,
+      "endSeconds": 1050.132,
+      "text": "But some really good work coming out here."
+    },
+    {
+      "startSeconds": 1050.132,
+      "endSeconds": 1053.572,
+      "text": "This still needs work done on bandwidth estimation."
+    },
+    {
+      "startSeconds": 1053.732,
+      "endSeconds": 1056.772,
+      "text": "So it's not complete yet, but it's one of the most promising signs."
+    },
+    {
+      "startSeconds": 1056.772,
+      "endSeconds": 1058.372,
+      "text": "And this is using MSF"
+    },
+    {
+      "startSeconds": 1058.372,
+      "endSeconds": 1060.292,
+      "text": "under the covers and the signaling there."
+    },
+    {
+      "startSeconds": 1061.467,
+      "endSeconds": 1065.867,
+      "text": "So just a last call. This is all very open."
+    },
+    {
+      "startSeconds": 1066.107,
+      "endSeconds": 1069.147,
+      "text": "You can come along. You can file issues against [unclear]."
+    },
+    {
+      "startSeconds": 1069.627,
+      "endSeconds": 1072.187,
+      "text": "I have a link here to where you can get involved."
+    },
+    {
+      "startSeconds": 1072.347,
+      "endSeconds": 1074.027,
+      "text": "We have a meeting in Seattle next week."
+    },
+    {
+      "startSeconds": 1074.362,
+      "endSeconds": 1078.602,
+      "text": "You can join us, and we have a meeting in San Francisco in November."
+    },
+    {
+      "startSeconds": 1078.682,
+      "endSeconds": 1080.202,
+      "text": "So please file issues,"
+    },
+    {
+      "startSeconds": 1080.682,
+      "endSeconds": 1084.602,
+      "text": "and make MSF a protocol that we can really depend on for moving media."
+    },
+    {
+      "startSeconds": 1084.716,
+      "endSeconds": 1085.996,
+      "text": "Thank you very much for your time."
+    }
+  ]
+}

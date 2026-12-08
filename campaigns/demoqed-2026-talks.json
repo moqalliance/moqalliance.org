@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 1,
+  "id": "demoqed-2026-talks",
+  "outputDirectory": "campaigns/demoqed-2026-talks",
+  "event": {
+    "name": "DEMOQED 2026",
+    "brandName": "DEMOQED",
+    "date": "October 8, 2026",
+    "dateShort": "OCT 8, 2026",
+    "location": "San Francisco",
+    "venue": "Alamo Drafthouse",
+    "venueShort": "ALAMO DRAFTHOUSE / SF",
+    "subject": "MOQ ALLIANCE · MEDIA OVER QUIC",
+    "siteOrigin": "https://moqalliance.org",
+    "playlistPath": "/demoqed-2026/videos",
+    "displayUrl": "MOQALLIANCE.ORG/DEMOQED-2026/VIDEOS"
+  },
+  "campaign": {
+    "name": "talk recordings campaign",
+    "label": "TALK RECORDING",
+    "cta": "WATCH TALK",
+    "xHashtags": ["DEMOQED", "MediaOverQUIC"],
+    "linkedinHashtags": ["DEMOQED", "MediaOverQUIC", "StreamingMedia", "MoQ"]
+  },
+  "brand": {
+    "prefix": "DE",
+    "highlight": "MOQ",
+    "suffix": "ED"
+  },
+  "theme": {
+    "ink": "#08070a",
+    "paper": "#efe9dd",
+    "muted": "#8c8791",
+    "copy": "#c5c0c8"
+  },
+  "cards": [
+    {
+      "order": 1,
+      "slug": "aman-sharma-konstantin-tsoy",
+      "company": "Meta",
+      "speakers": [
+        { "name": "Aman Sharma" },
+        { "name": "Konstantin Tsoy" }
+      ],
+      "still": "public/demoqed-2026/posters/aman-sharma-konstantin-tsoy.jpg",
+      "stillAlt": "stage still of Konstantin Tsoy speaking on stage with a microphone against a dark backdrop and crimson theater curtain",
+      "durationSeconds": 1136.5,
+      "accent": "#ff4b9b",
+      "accentName": "bright pink",
+      "title": "Shipping MoQ for Instagram and Facebook Live Ingest",
+      "summary": "How Meta moved Instagram and Facebook Live ingest from RUSH to Media over QUIC.",
+      "layouts": {
+        "x": {
+          "titleSize": 54,
+          "lineHeight": 60,
+          "speakerSize": 54,
+          "titleLines": [
+            "SHIPPING MOQ FOR INSTAGRAM",
+            "AND FACEBOOK LIVE INGEST"
+          ],
+          "summaryLines": [
+            "HOW META MOVED INSTAGRAM AND FACEBOOK LIVE",
+            "INGEST FROM RUSH TO MEDIA OVER QUIC."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 50,
+          "lineHeight": 55,
+          "speakerSize": 46,
+          "titleLines": [
+            "SHIPPING MOQ FOR",
+            "INSTAGRAM AND FACEBOOK",
+            "LIVE INGEST"
+          ],
+          "summaryLines": [
+            "HOW META MOVED LIVE INGEST FROM",
+            "RUSH TO MEDIA OVER QUIC."
+          ]
+        }
+      }
+    },
+    {
+      "order": 2,
+      "slug": "mike-english",
+      "company": "Cloudflare",
+      "speakers": [
+        { "name": "Mike English" }
+      ],
+      "still": "public/demoqed-2026/posters/mike-english.jpg",
+      "stillAlt": "stage still of Mike English smiling at the podium with a microphone and laptop in front of a dark backdrop and crimson curtain",
+      "durationSeconds": 953.167,
+      "accent": "#a8e63d",
+      "accentName": "bright lime green",
+      "title": "Ham radio? And MoQ?",
+      "summary": "An introduction to amateur radio and a demo that carries radio signals to browser listeners over MoQ.",
+      "layouts": {
+        "x": {
+          "titleSize": 70,
+          "lineHeight": 74,
+          "titleLines": [
+            "HAM RADIO? AND MOQ?"
+          ],
+          "summaryLines": [
+            "AN INTRODUCTION TO AMATEUR RADIO AND A DEMO",
+            "CARRYING RADIO SIGNALS TO BROWSERS OVER MOQ."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 64,
+          "lineHeight": 70,
+          "titleLines": [
+            "HAM RADIO?",
+            "AND MOQ?"
+          ],
+          "summaryLines": [
+            "AMATEUR RADIO SIGNALS STREAMED",
+            "TO BROWSER LISTENERS OVER MOQ."
+          ]
+        }
+      }
+    },
+    {
+      "order": 3,
+      "slug": "david-von-wrangel",
+      "company": "Evolve Robotics",
+      "speakers": [
+        { "name": "David von Wrangel" }
+      ],
+      "still": "public/demoqed-2026/posters/david-von-wrangel.jpg",
+      "stillAlt": "stage still of David von Wrangel speaking into a microphone while gesturing with his left hand in front of a dark backdrop and crimson curtain",
+      "durationSeconds": 486.033,
+      "accent": "#f5dc45",
+      "accentName": "bright yellow",
+      "title": "MoQ beyond media",
+      "summary": "How Evolve Robotics uses MoQ for teleoperation, 3D point clouds, control commands, and backend events.",
+      "layouts": {
+        "x": {
+          "titleSize": 70,
+          "lineHeight": 74,
+          "titleLines": [
+            "MOQ BEYOND MEDIA"
+          ],
+          "summaryLines": [
+            "HOW EVOLVE ROBOTICS USES MOQ FOR TELEOPERATION,",
+            "3D POINT CLOUDS, COMMANDS, AND BACKEND EVENTS."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 64,
+          "lineHeight": 70,
+          "titleLines": [
+            "MOQ BEYOND",
+            "MEDIA"
+          ],
+          "summaryLines": [
+            "TELEOPERATION, 3D POINT CLOUDS,",
+            "COMMANDS, AND EVENTS OVER MOQ."
+          ]
+        }
+      }
+    },
+    {
+      "order": 4,
+      "slug": "sam-bhattacharyya",
+      "company": "Katana Video",
+      "speakers": [
+        { "name": "Sam Bhattacharyya" }
+      ],
+      "still": "public/demoqed-2026/posters/sam-bhattacharyya.jpg",
+      "stillAlt": "stage still of Sam Bhattacharyya gesturing with his right hand while holding a microphone against a dark backdrop and crimson curtain",
+      "durationSeconds": 805.867,
+      "accent": "#46df74",
+      "accentName": "bright green",
+      "title": "State of WebCodecs in 2026",
+      "summary": "A practical tour of WebCodecs, browser codec support, and what both mean for MoQ applications.",
+      "layouts": {
+        "x": {
+          "titleSize": 68,
+          "lineHeight": 72,
+          "titleLines": [
+            "STATE OF WEBCODECS IN 2026"
+          ],
+          "summaryLines": [
+            "A PRACTICAL TOUR OF WEBCODECS, BROWSER CODEC",
+            "SUPPORT, AND WHAT BOTH MEAN FOR MOQ APPS."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 60,
+          "lineHeight": 66,
+          "titleLines": [
+            "STATE OF",
+            "WEBCODECS IN 2026"
+          ],
+          "summaryLines": [
+            "WEBCODECS, BROWSER CODEC SUPPORT,",
+            "AND TAKEAWAYS FOR MOQ APPS."
+          ]
+        }
+      }
+    },
+    {
+      "order": 5,
+      "slug": "vanessa-pyne",
+      "company": "Daily",
+      "speakers": [
+        { "name": "Vanessa Pyne" }
+      ],
+      "still": "public/demoqed-2026/posters/vanessa-pyne.jpg",
+      "stillAlt": "stage still of Vanessa Pyne smiling with a microphone in a T-120 sweatshirt next to a laptop against a dark backdrop and crimson curtain",
+      "durationSeconds": 902.433,
+      "accent": "#22b7f2",
+      "accentName": "bright blue",
+      "title": "Do you even bench bro? - Livestreaming a LaserDisc to benchmark MoQ vs HLS",
+      "summary": "A LaserDisc broadcast compares MoQ and HLS and asks what a latency benchmark can really tell you.",
+      "layouts": {
+        "x": {
+          "titleSize": 50,
+          "lineHeight": 56,
+          "titleLines": [
+            "DO YOU EVEN BENCH BRO? - LIVESTREAMING",
+            "A LASERDISC TO BENCHMARK MOQ VS HLS"
+          ],
+          "summaryLines": [
+            "A LASERDISC BROADCAST COMPARES MOQ AND HLS AND",
+            "ASKS WHAT A LATENCY BENCHMARK CAN REALLY TELL YOU."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 43,
+          "lineHeight": 49,
+          "titleLines": [
+            "DO YOU EVEN BENCH BRO? -",
+            "LIVESTREAMING A LASERDISC",
+            "TO BENCHMARK MOQ VS HLS"
+          ],
+          "summaryLines": [
+            "COMPARING MOQ AND HLS LATENCY",
+            "FROM A LIVE ANALOG LASERDISC."
+          ]
+        }
+      }
+    },
+    {
+      "order": 6,
+      "slug": "will-law",
+      "company": "Akamai Technologies",
+      "speakers": [
+        { "name": "Will Law" }
+      ],
+      "still": "public/demoqed-2026/posters/will-law.jpg",
+      "stillAlt": "stage still of Will Law gesturing with both hands behind a sticker-covered laptop in front of a dark backdrop and crimson curtain",
+      "durationSeconds": 1094.4,
+      "accent": "#a477ff",
+      "accentName": "bright purple",
+      "title": "I'm streaming MOQ - huh?",
+      "summary": "Why MoQ Transport needs media formats, and how MSF and CMSF map streaming media onto it.",
+      "layouts": {
+        "x": {
+          "titleSize": 70,
+          "lineHeight": 74,
+          "titleLines": [
+            "I'M STREAMING MOQ - HUH?"
+          ],
+          "summaryLines": [
+            "WHY MOQ TRANSPORT NEEDS MEDIA FORMATS, AND",
+            "HOW MSF AND CMSF MAP STREAMING MEDIA ONTO IT."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 62,
+          "lineHeight": 68,
+          "titleLines": [
+            "I'M STREAMING",
+            "MOQ - HUH?"
+          ],
+          "summaryLines": [
+            "HOW MSF AND CMSF MAP STREAMING",
+            "MEDIA ONTO MOQ TRANSPORT."
+          ]
+        }
+      }
+    },
+    {
+      "order": 7,
+      "slug": "alan-frindell",
+      "company": "Atomic Quokka",
+      "speakers": [
+        { "name": "Alan Frindell" }
+      ],
+      "still": "public/demoqed-2026/posters/alan-frindell.jpg",
+      "stillAlt": "stage still of Alan Frindell gesturing with both hands behind a laptop against a dark backdrop and crimson curtain",
+      "durationSeconds": 884.733,
+      "accent": "#ff7b2e",
+      "accentName": "bright orange",
+      "title": "Scaling the OpenMOQ MOQX Relay",
+      "summary": "How OpenMOQ's MOQX relay scales fan-out across CPU cores while keeping latency low.",
+      "layouts": {
+        "x": {
+          "titleSize": 66,
+          "lineHeight": 70,
+          "titleLines": [
+            "SCALING THE OPENMOQ MOQX RELAY"
+          ],
+          "summaryLines": [
+            "HOW OPENMOQ'S MOQX RELAY SCALES FAN-OUT",
+            "ACROSS CPU CORES WHILE KEEPING LATENCY LOW."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 56,
+          "lineHeight": 62,
+          "titleLines": [
+            "SCALING THE OPENMOQ",
+            "MOQX RELAY"
+          ],
+          "summaryLines": [
+            "SCALING FAN-OUT ACROSS CPU CORES",
+            "WHILE KEEPING LATENCY LOW."
+          ]
+        }
+      }
+    },
+    {
+      "order": 8,
+      "slug": "luke-curley",
+      "company": "moq.pro",
+      "speakers": [
+        { "name": "Luke Curley" }
+      ],
+      "still": "public/demoqed-2026/posters/luke-curley.jpg",
+      "stillAlt": "stage still of Luke Curley smiling on stage against a dark backdrop and crimson theater curtain",
+      "durationSeconds": 816.933,
+      "accent": "#20e58a",
+      "accentName": "bright green",
+      "title": "Voice AI with MoQ",
+      "summary": "What voice AI needs from its network, and how MoQ can handle loss without stalling a conversation.",
+      "layouts": {
+        "x": {
+          "titleSize": 70,
+          "lineHeight": 74,
+          "titleLines": [
+            "VOICE AI WITH MOQ"
+          ],
+          "summaryLines": [
+            "WHAT VOICE AI NEEDS FROM ITS NETWORK, AND HOW",
+            "MOQ HANDLES LOSS WITHOUT STALLING CONVERSATION."
+          ]
+        },
+        "linkedin": {
+          "titleSize": 64,
+          "lineHeight": 70,
+          "titleLines": [
+            "VOICE AI",
+            "WITH MOQ"
+          ],
+          "summaryLines": [
+            "HANDLING PACKET LOSS WITHOUT",
+            "STALLING VOICE AI CONVERSATIONS."
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+---
+import "../styles/demoqed-videos.css";
+import { demoqedEvent } from "../data/demoqed-2026-talks";
+
+interface Props {
+	title: string;
+	description: string;
+	canonicalPath: string;
+	ogImage?: string;
+	accentHue?: number;
+	currentSection?: "playlist" | "watch";
+}
+
+const {
+	title,
+	description,
+	canonicalPath,
+	ogImage = `${demoqedEvent.siteOrigin}/demoqed-2026/social.png`,
+	accentHue = 142,
+	currentSection = "playlist",
+} = Astro.props;
+
+const canonicalUrl = `${demoqedEvent.siteOrigin}${canonicalPath}`;
+---
+
+<!doctype html>
+<html lang="en" style={`--accent-h:${accentHue}`}>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonicalUrl} />
+		<link rel="icon" type="image/png" href="/demoqed-2026/favicon.png" />
+
+		<meta property="og:type" content={currentSection === "watch" ? "video.other" : "website"} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:site_name" content={demoqedEvent.name} />
+		<meta property="og:image" content={ogImage} />
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImage} />
+
+		<meta name="theme-color" content="#08070a" />
+
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&display=swap"
+		/>
+	</head>
+	<body>
+		<a class="skip-link" href="#main-content">Skip to main content</a>
+
+		<header class="dq-topbar">
+			<div class="dq-topbar-inner">
+				<div class="dq-brand-group">
+					<a class="dq-wordmark" href={demoqedEvent.conferencePath} aria-label={`${demoqedEvent.name} conference page`}>
+						<span>DE</span><span class="moq">MOQ</span><span>ED</span>
+					</a>
+					<nav class="dq-breadcrumb" aria-label="Breadcrumb">
+						<span class="dq-breadcrumb-sep" aria-hidden="true">/</span>
+						<a href={demoqedEvent.conferencePath}>2026</a>
+						<span class="dq-breadcrumb-sep" aria-hidden="true">/</span>
+						<a
+							href={demoqedEvent.playlistPath}
+							aria-current={currentSection === "playlist" ? "page" : undefined}
+						>
+							Videos
+						</a>
+					</nav>
+				</div>
+
+				<nav class="dq-topbar-nav" aria-label="DEMOQED navigation">
+					{
+						currentSection === "watch" && (
+							<a class="dq-nav-pill" href={demoqedEvent.playlistPath}>
+								All talks
+							</a>
+						)
+					}
+					<a class="dq-nav-pill" href={demoqedEvent.conferencePath}>
+						Event info
+					</a>
+					<a class="dq-nav-pill" href="/">
+						moqalliance.org ↗
+					</a>
+				</nav>
+			</div>
+		</header>
+
+		<main id="main-content" class="dq-main">
+			<slot />
+		</main>
+
+		<footer class="dq-footer">
+			<div class="dq-footer-inner">
+				<span>
+					{demoqedEvent.name} · {demoqedEvent.date} · {demoqedEvent.venue}, {demoqedEvent.location}
+				</span>
+				<ul class="dq-footer-links">
+					<li><a href={demoqedEvent.playlistPath}>All talks</a></li>
+					<li><a href={demoqedEvent.conferencePath}>Conference page</a></li>
+					<li><a href="/">MoQ Alliance</a></li>
+				</ul>
+			</div>
+		</footer>
+	</body>
+</html>
