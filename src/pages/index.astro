@@ -14,16 +14,12 @@ const description =
 	<header>
 		<Logo />
 		<h1>MoQ Alliance</h1>
-		<div class="notices" data-expiring-notices>
-			<a class="event-notice discord-notice" href="https://discord.gg/neXqzCXsgD">
-				<strong>Join the Discord</strong>
-				<span class="event-notice-arrow" aria-hidden="true">&rarr;</span>
-			</a>
-			<a class="event-notice" href="/demoqed-2026#agenda">
-				<span class="event-notice-label">[today]</span>
+		<div class="notices" data-expiring-notice>
+			<a class="event-notice" href="/demoqed-2026/videos">
+				<span class="event-notice-label">[new]</span>
 				<span>
-					<strong>DEMOQED</strong> is today in San Francisco. Doors at 12:30.
-					<strong>See the agenda.</strong>
+					The <strong>DEMOQED 2026</strong> videos are now available.
+					<strong>Watch the playlist.</strong>
 				</span>
 				<span class="event-notice-arrow" aria-hidden="true">&rarr;</span>
 			</a>
@@ -168,16 +164,23 @@ const description =
 	</footer>
 
 	<script>
-		const notices = document.querySelector("[data-expiring-notices]");
-		const expiresAt = new Date("2026-10-09T00:00:00-07:00").getTime();
+		const notice = document.querySelector("[data-expiring-notice]");
+		const expiresAt = new Date("2027-06-15T00:00:00-07:00").getTime();
+		const maxTimeout = 2_147_483_647;
 
-		if (notices) {
-			const removeExpiredNotices = () => {
-				if (Date.now() >= expiresAt) notices.remove();
+		if (notice) {
+			const removeWhenExpired = () => {
+				const remaining = expiresAt - Date.now();
+
+				if (remaining <= 0) {
+					notice.remove();
+					return;
+				}
+
+				setTimeout(removeWhenExpired, Math.min(remaining, maxTimeout));
 			};
 
-			removeExpiredNotices();
-			setTimeout(removeExpiredNotices, Math.max(0, expiresAt - Date.now()));
+			removeWhenExpired();
 		}
 	</script>
 
@@ -202,12 +205,6 @@ const description =
 			line-height: 1.4;
 			text-decoration: none;
 			transition: opacity 0.15s ease;
-		}
-
-		.discord-notice {
-			grid-template-columns: minmax(0, 1fr) auto;
-			padding: 1rem 1.1rem;
-			font-size: 1rem;
 		}
 
 		.event-notice:hover {
@@ -241,10 +238,6 @@ const description =
 
 			.event-notice {
 				padding: 0.7rem 0.85rem;
-			}
-
-			.discord-notice {
-				padding: 0.9rem;
 			}
 		}
 	</style>
